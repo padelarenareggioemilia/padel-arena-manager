@@ -7959,6 +7959,7 @@ function initSimplePairs(e){
  };
  const pairsMatch=sf.pairs.length===4&&expected.every(function(p,i){return samePair(sf.pairs[i],p)});
  const snapshot=rank.map(function(r){return r.id});
+ const snapshotMissing=!Array.isArray(sf.rankingSnapshot)||sf.rankingSnapshot.length!==snapshot.length;
  const hasSemiResults=sf.semifinals.some(function(m){
   return m&&(m.score1!==null&&m.score1!==undefined||m.score2!==null&&m.score2!==undefined);
  });
@@ -7977,11 +7978,11 @@ function initSimplePairs(e){
   });
   sf.final={id:"sff",pair1:null,pair2:null,score1:null,score2:null};
  }
+ const snapshotChanged=snapshotMissing||sf.rankingSnapshot.join("|")!==snapshot.join("|");
  sf.rankingSnapshot=snapshot;
  sf.rankingStale=false;
  sf.currentRankingSnapshot=null;
- if(!pairsMatch)save();
- else if(!Array.isArray(sf.rankingSnapshot))save();
+ if(!pairsMatch||snapshotChanged)save();
  return true;
 }
 function simplePairById(e,id){return ensureSimpleFinals(e).pairs.find(function(p){return p.id===id})}
