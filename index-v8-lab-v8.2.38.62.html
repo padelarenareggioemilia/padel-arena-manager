@@ -7947,17 +7947,41 @@ function ensureSimpleFinals(e){
 function initSimplePairs(e){
  const sf=ensureSimpleFinals(e),rank=standings(e);
  if(rank.length<8)return false;
- if(!sf.pairs.length){
-  sf.pairs=[
-   {id:"sp1",players:[rank[0].id,rank[7].id]},
-   {id:"sp2",players:[rank[1].id,rank[6].id]},
-   {id:"sp3",players:[rank[2].id,rank[5].id]},
-   {id:"sp4",players:[rank[3].id,rank[4].id]}
-  ];
+ const expected=[
+  {id:"sp1",players:[rank[0].id,rank[7].id]},
+  {id:"sp2",players:[rank[1].id,rank[6].id]},
+  {id:"sp3",players:[rank[2].id,rank[5].id]},
+  {id:"sp4",players:[rank[3].id,rank[4].id]}
+ ];
+ const samePair=function(a,b){
+  return !!(a&&b&&Array.isArray(a.players)&&a.players.length===2&&
+   a.players[0]===b.players[0]&&a.players[1]===b.players[1]);
+ };
+ const pairsMatch=sf.pairs.length===4&&expected.every(function(p,i){return samePair(sf.pairs[i],p)});
+ const snapshot=rank.map(function(r){return r.id});
+ const hasSemiResults=sf.semifinals.some(function(m){
+  return m&&(m.score1!==null&&m.score1!==undefined||m.score2!==null&&m.score2!==undefined);
+ });
+ if(!pairsMatch&&hasSemiResults){
+  sf.rankingStale=true;
+  sf.currentRankingSnapshot=snapshot;
+  return true;
+ }
+ if(!pairsMatch){
+  sf.pairs=expected;
   sf.semifinals[0].pair1="sp1";sf.semifinals[0].pair2="sp4";
   sf.semifinals[1].pair1="sp2";sf.semifinals[1].pair2="sp3";
-  save();
+  sf.semifinals.forEach(function(m){
+   m.score1=null;m.score2=null;m.pair1=m.id==="sf1"?"sp1":"sp2";
+   m.pair2=m.id==="sf1"?"sp4":"sp3";
+  });
+  sf.final={id:"sff",pair1:null,pair2:null,score1:null,score2:null};
  }
+ sf.rankingSnapshot=snapshot;
+ sf.rankingStale=false;
+ sf.currentRankingSnapshot=null;
+ if(!pairsMatch)save();
+ else if(!Array.isArray(sf.rankingSnapshot))save();
  return true;
 }
 function simplePairById(e,id){return ensureSimpleFinals(e).pairs.find(function(p){return p.id===id})}
@@ -8035,7 +8059,7 @@ function simpleFinalsView(e){
  const pairCards=sf.pairs.map(function(p,i){return'<div class="item"><div class="rank">'+(i+1)+'</div><div><b>'+esc(names(p.players))+'</b><div class="muted">Incrocio '+(i+1)+'</div></div></div>'}).join("");
  const semis=sf.semifinals.map(function(m,i){return simpleStageCard(e,m,"Semifinale "+(i+1))}).join("");
  const finalCard=wins[0]&&wins[1]?simpleStageCard(e,sf.final,"Finale"):'<div class="notice">Completa entrambe le semifinali per generare la finale.</div>';
- return '<div class="notice"><b>Incroci automatici:</b> 1°+8°, 2°+7°, 3°+6°, 4°+5°.</div><div class="card"><h2>Coppie qualificate</h2>'+pairCards+'</div>'+semis+finalCard;
+ return (sf.rankingStale?'<div class="notice error"><b>Classifica modificata dopo la registrazione di un risultato.</b><br>Gli incroci attuali sono stati conservati per non cancellare i risultati delle semifinali. Verifica le coppie qualificate prima di proseguire.</div>':'<div class="notice"><b>Incroci automatici:</b> 1°+8°, 2°+7°, 3°+6°, 4°+5°.</div>')+'<div class="card"><h2>Coppie qualificate</h2>'+pairCards+'</div>'+semis+finalCard;
 }
 function simpleStageCard(e,m,label){
  const saved=m.score1!==null&&m.score2!==null;
