@@ -7056,7 +7056,7 @@ function pamUpdateEventFromBuilder(rebuild){
    Object.keys(e.payments||{}).forEach(function(id){e.payments[id].fee=Number(d.fee)||0});
   }
   const pendingPoster=window.pamPendingTournamentPosterFile||null;window.pamPendingTournamentPosterFile=null;const pendingRegulation=window.pamPendingTournamentRegulationFile||null;window.pamPendingTournamentRegulationFile=null;
-  state.editingEventId=null;state.currentEventId=e.id;state.view="event";state.tab="matches";save();render();pamToast(rebuild?"Torneo ricreato completamente da zero.":"Tutti i dati del torneo sono stati aggiornati.","success");
+  state.editingEventId=null;state.currentEventId=e.id;state.view="event";state.tab="matches";save({operational:true,eventOnly:!e.nationalParentId,eventId:e.id});render();pamToast(rebuild?"Torneo ricreato completamente da zero.":"Tutti i dati del torneo sono stati aggiornati.","success");
   if(pendingPoster)pamUploadTournamentPoster(e.id,pendingPoster);
   if(pendingRegulation)pamUploadTournamentRegulation(e.id,pendingRegulation);
  }catch(err){if(msg){msg.className="notice error";msg.textContent="Errore: "+err.message}}
@@ -9216,11 +9216,24 @@ function printCurrentPage(){
  };
  window.addEventListener("afterprint",cleanup);
  try{
-  if(window.top&&window.top!==window){window.top.focus();window.top.print();}
-  else{window.focus();window.print();}
+  // Su iPhone la stampa avviata dentro l'iframe dell'app può non aprire il foglio PDF.
+  // Creo una pagina autonoma, con gli stessi CSS e il contenuto già impaginato.
+  const popup=window.open("","_blank");
+  if(popup){
+   const styles=Array.from(document.head.querySelectorAll('style,link[rel="stylesheet"]')).map(function(node){return node.outerHTML}).join("\\n");
+   const body=document.body.cloneNode(true);
+   body.classList.add(printClass,"pam-pdf-pro-v8213");
+   const title=document.title;
+   popup.document.open();
+   popup.document.write('<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+String(title).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})+'</title>'+styles+'</head><body>'+body.innerHTML+'<script>window.onload=function(){setTimeout(function(){window.focus();window.print()},500)}<\\/script></body></html>');
+   popup.document.close();
+  }else{
+   window.focus();
+   window.print();
+  }
  }catch(printError){
-  console.error("Stampa V8:",printError);
-  try{window.print();}catch(fallbackError){console.error("Stampa fallback V8:",fallbackError);}
+  console.error("Esportazione PDF V8:",printError);
+  try{window.focus();window.print()}catch(fallbackError){console.error("Stampa fallback V8:",fallbackError);}
  }
  setTimeout(cleanup,10000);
 }
