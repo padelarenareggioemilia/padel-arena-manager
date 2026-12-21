@@ -9215,8 +9215,14 @@ function printCurrentPage(){
   window.removeEventListener("afterprint",cleanup);
  };
  window.addEventListener("afterprint",cleanup);
- window.print();
- setTimeout(cleanup,2500);
+ try{
+  if(window.top&&window.top!==window){window.top.focus();window.top.print();}
+  else{window.focus();window.print();}
+ }catch(printError){
+  console.error("Stampa V8:",printError);
+  try{window.print();}catch(fallbackError){console.error("Stampa fallback V8:",fallbackError);}
+ }
+ setTimeout(cleanup,10000);
 }
 function deleteEvent(id){
  const e=state.events.find(function(x){return x.id===id});
