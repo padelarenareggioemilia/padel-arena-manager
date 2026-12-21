@@ -9215,7 +9215,7 @@ function printCurrentPage(){
   window.removeEventListener("afterprint",cleanup);
  };
  window.addEventListener("afterprint",cleanup);
- setTimeout(function(){window.print()},60);
+ window.print();
  setTimeout(cleanup,2500);
 }
 function deleteEvent(id){
