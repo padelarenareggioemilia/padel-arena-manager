@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagnosi Supabase V8</title>
+<style>body{font:16px system-ui;background:#07111f;color:#fff;padding:22px}pre{white-space:pre-wrap;background:#172536;padding:14px;border-radius:12px}h1{font-size:22px}</style></head>
+<body><h1>Diagnosi caricamento Supabase</h1><p>Attendi qualche secondo e invia uno screenshot del risultato.</p><pre id="out">Avvio test…</pre>
+<script>
+(function(){
+ var out=document.getElementById('out');
+ var urls=[
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+  'https://unpkg.com/@supabase/supabase-js@2',
+  'https://gcore.jsdelivr.net/npm/@supabase/supabase-js@2',
+  'https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2'
+ ];
+ var i=0,lines=[];
+ function log(s){lines.push(s);out.textContent=lines.join('\\n');}
+ function next(){
+  if(window.supabase&&typeof window.supabase.createClient==='function'){log('RISULTATO: Supabase caricato correttamente.');return;}
+  if(i>=urls.length){log('RISULTATO: nessun CDN ha caricato Supabase.');return;}
+  var url=urls[i++],s=document.createElement('script');log('Provo: '+url);
+  s.onload=function(){if(window.supabase&&typeof window.supabase.createClient==='function'){log('OK: '+url);log('createClient disponibile.');}else{log('Caricato ma globale supabase assente: '+url);next();}};
+  s.onerror=function(){log('ERRORE caricamento: '+url);next();};
+  s.src=url;document.head.appendChild(s);
+ }
+ next();
+})();
+</script></body></html>
