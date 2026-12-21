@@ -1451,13 +1451,30 @@ nav{display:none!important}
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
 <script>
-if(!window.supabase){
- document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>');
-}
+(function(){
+ var sources=[
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js",
+  "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js",
+  "https://gcore.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js",
+  "https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"
+ ];
+ var index=0;
+ function loadNext(){
+  if(window.supabase&&typeof window.supabase.createClient==="function")return;
+  if(index>=sources.length)return;
+  var script=document.createElement("script");
+  script.src=sources[index++];
+  script.onload=function(){
+   if(!(window.supabase&&typeof window.supabase.createClient==="function"))loadNext();
+  };
+  script.onerror=loadNext;
+  document.head.appendChild(script);
+ }
+ loadNext();
+})();
 </script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
 
 <style>
 #pamSearchV82,#pamFilterV82{min-height:46px;font-size:16px}
