@@ -9225,7 +9225,7 @@ function printCurrentPage(){
    body.classList.add(printClass,"pam-pdf-pro-v8213");
    const title=document.title;
    popup.document.open();
-   popup.document.write('<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+String(title).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})+'</title>'+styles+'</head><body>'+body.innerHTML+'<script>window.onload=function(){setTimeout(function(){window.focus();window.print()},500)}<\\/script></body></html>');
+   popup.document.write('<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+String(title).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})+'</title>'+styles+'</head><body>'+body.innerHTML+'<script>window.onload=function(){setTimeout(function(){window.focus();window.print()},500)}<\/script></body></html>');
    popup.document.close();
   }else{
    window.focus();
