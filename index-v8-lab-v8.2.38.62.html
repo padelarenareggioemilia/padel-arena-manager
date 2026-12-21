@@ -1780,6 +1780,7 @@ console.info("Padel Arena Manager",PAM_BUILD_ID,"loaded from",location.pathname)
 let pamBootCompletedV8217=false;
 window.addEventListener("error",function(ev){
  const msg=String(ev&&ev.message||"");
+ if(msg==="Supabase JS non disponibile")return;
  if(!msg||msg==="Script error."||msg==="Script error"){
   console.warn("Errore esterno ignorato durante avvio iOS:",msg);
   return;
