@@ -1451,11 +1451,12 @@ nav{display:none!important}
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 
-<!-- Supabase UMD: fallback statici e sincroni. Evita document.write dentro lo script di avvio. -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
-<script src="https://gcore.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Supabase UMD: tracciamento esito di ogni CDN per diagnosi Safari. -->
+<script>window.__PAM_SUPABASE_LOADS=[];window.__pamSupabaseTrack=function(name,ok){window.__PAM_SUPABASE_LOADS.push(name+":"+ok+":"+typeof(window.supabase));};</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="__pamSupabaseTrack('jsdelivr','load')" onerror="__pamSupabaseTrack('jsdelivr','error')"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2" onload="__pamSupabaseTrack('unpkg','load')" onerror="__pamSupabaseTrack('unpkg','error')"></script>
+<script src="https://gcore.jsdelivr.net/npm/@supabase/supabase-js@2" onload="__pamSupabaseTrack('gcore','load')" onerror="__pamSupabaseTrack('gcore','error')"></script>
+<script src="https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2" onload="__pamSupabaseTrack('fastly','load')" onerror="__pamSupabaseTrack('fastly','error')"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
 
 <style>
@@ -1797,7 +1798,9 @@ window.addEventListener("unhandledrejection",function(ev){
  if(/network|fetch|supabase|timeout|load failed|offline/i.test(reason))return;
 });
 if(!window.supabase){
- document.getElementById("root").innerHTML='<div style="max-width:760px;margin:30px auto;padding:22px;border-radius:18px;background:#351316;color:#fff;font-family:system-ui;border:2px solid #ef4444"><h2>Libreria Supabase non caricata</h2><p>Safari non è riuscito a caricare il collegamento necessario all’app. Disattiva temporaneamente eventuali blocchi contenuti e ricarica.</p></div>';
+ const pamDiag=(window.__PAM_SUPABASE_LOADS||[]).join("<br>")||"Nessun evento onload/onerror ricevuto";
+ const pamUrl=Array.from(document.scripts).filter(s=>/@supabase\/supabase-js/.test(s.src)).map(s=>s.src).join("<br>");
+ document.getElementById("root").innerHTML='<div style="max-width:760px;margin:30px auto;padding:22px;border-radius:18px;background:#351316;color:#fff;font-family:system-ui;border:2px solid #ef4444"><h2>Diagnosi avvio V8</h2><p>Build: '+String(window.PAM_BUILD_ID||"non impostata")+'</p><p>Percorso: '+String(location.href)+'</p><p>window.supabase: '+typeof window.supabase+'</p><p>Esito script:<br>'+pamDiag+'</p><p>Script presenti:<br>'+pamUrl+'</p></div>';
  throw new Error("Supabase JS non disponibile");
 }
 
