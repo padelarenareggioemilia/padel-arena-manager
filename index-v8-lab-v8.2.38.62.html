@@ -1451,12 +1451,16 @@ nav{display:none!important}
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 
-<!-- Supabase UMD: tracciamento esito di ogni CDN per diagnosi Safari. -->
-<script>window.__PAM_SUPABASE_LOADS=[];window.__pamSupabaseTrack=function(name,ok){window.__PAM_SUPABASE_LOADS.push(name+":"+ok+":"+typeof(window.supabase));};</script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="__pamSupabaseTrack('jsdelivr','load')" onerror="__pamSupabaseTrack('jsdelivr','error')"></script>
-<script src="https://unpkg.com/@supabase/supabase-js@2" onload="__pamSupabaseTrack('unpkg','load')" onerror="__pamSupabaseTrack('unpkg','error')"></script>
-<script src="https://gcore.jsdelivr.net/npm/@supabase/supabase-js@2" onload="__pamSupabaseTrack('gcore','load')" onerror="__pamSupabaseTrack('gcore','error')"></script>
-<script src="https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2" onload="__pamSupabaseTrack('fastly','load')" onerror="__pamSupabaseTrack('fastly','error')"></script>
+<!-- Supabase UMD pinned to a verified compatible release. -->
+<script>
+window.PAM_BUILD_ID="8.2.38.64";
+window.PAM_BUILD_FILE="index-v8-lab-v8.2.38.62.html";
+window.__PAM_SUPABASE_LOADS=[];
+window.__pamSupabaseTrack=function(name,ok){window.__PAM_SUPABASE_LOADS.push(name+":"+ok+":"+typeof(window.supabase));};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.88.0/dist/umd/supabase.min.js"
+ onload="__pamSupabaseTrack('jsdelivr-2.88.0','load')"
+ onerror="__pamSupabaseTrack('jsdelivr-2.88.0','error')"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
 
 <style>
