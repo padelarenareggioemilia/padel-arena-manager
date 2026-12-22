@@ -1451,16 +1451,17 @@ nav{display:none!important}
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 
-<!-- Supabase UMD pinned to a verified compatible release. -->
+<!-- Supabase: parser-blocking dynamic insertion before the app scripts. -->
 <script>
-window.PAM_BUILD_ID="8.2.38.64";
+window.PAM_BUILD_ID="8.2.38.65";
 window.PAM_BUILD_FILE="index-v8-lab-v8.2.38.62.html";
 window.__PAM_SUPABASE_LOADS=[];
-window.__pamSupabaseTrack=function(name,ok){window.__PAM_SUPABASE_LOADS.push(name+":"+ok+":"+typeof(window.supabase));};
+(function(){
+ var u="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.88.0/dist/umd/supabase.min.js";
+ window.__PAM_SUPABASE_LOADS.push("dynamic-start");
+ document.write('<script src="'+u+'" onload="window.__PAM_SUPABASE_LOADS.push(\'umd-load:\'+typeof window.supabase)" onerror="window.__PAM_SUPABASE_LOADS.push(\'umd-error\')"><\\/script>');
+})();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.88.0/dist/umd/supabase.min.js"
- onload="__pamSupabaseTrack('jsdelivr-2.88.0','load')"
- onerror="__pamSupabaseTrack('jsdelivr-2.88.0','error')"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
 
 <style>
