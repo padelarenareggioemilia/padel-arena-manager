@@ -7509,7 +7509,7 @@ function pamSaveManualMatchEdit(button){
    if(!pairA||!pairB)throw new Error('coppie qualificate non trovate');
    oldTeams.simpleA=pairA.players.slice();oldTeams.simpleB=pairB.players.slice();
    teamsChanged=JSON.stringify(pairA.players.map(String).concat(pairB.players.map(String)))!==JSON.stringify(values);
-   pairA.players=values.slice(0,2);pairB.players=values.slice(2);
+   pairA.players=values.slice(0,2);pairB.players=values.slice(2);sf.manualPlayersOverride=true;
   }else if(e.competitionType==='fixed_pairs'){
    const pair1=card.querySelector('[data-manual-pair-a]').value,pair2=card.querySelector('[data-manual-pair-b]').value;
    if(!pair1||!pair2||pair1===pair2)throw new Error('scegli due coppie diverse');
@@ -7984,11 +7984,14 @@ function initSimplePairs(e){
   {id:"sp4",players:[rank[3].id,rank[4].id]}
  ];
  const current=sf.pairs||[];
+ // Le coppie modificate manualmente restano tali finché non cambia la classifica.
+ if(sf.manualPlayersOverride===true&&sf.rankingSnapshot===snapshot&&current.length===4)return true;
  const same=current.length===4&&expected.every(function(p,i){
   const old=current[i];
   return old&&old.id===p.id&&Array.isArray(old.players)&&old.players[0]===p.players[0]&&old.players[1]===p.players[1];
  });
  if(!same||sf.rankingSnapshot!==snapshot){
+  sf.manualPlayersOverride=false;
   sf.pairs=expected;
   sf.rankingSnapshot=snapshot;
   sf.semifinals=[
