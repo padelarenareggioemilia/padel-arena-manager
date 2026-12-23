@@ -7388,8 +7388,12 @@ function matchMetaHtml(e,index,phase,court,scheduleKind,scheduleId){
  const s=scheduleInfo(e,index,phase,court,scheduleKind,scheduleId);
  return '<div class="notice '+(s.overflow?'error':'')+'"><b>'+esc(s.phase)+'</b> · '+esc(s.day)+' · ore '+esc(s.hour)+' · Campo '+s.court+' · '+phaseFormula(e,phase)+(s.national&&!s.overflow?' · CALENDARIO NAZIONALE CONDIVISO':'')+'</div>';
 }
-function pamManualPairOptions(e,selected){
- return (e.pairs||[]).map(function(pair){return '<option value="'+esc(pair.id)+'" '+(String(pair.id)===String(selected)?'selected':'')+'>'+esc(pairName(e,pair.id))+'</option>'}).join('');
+function pamManualPairOptions(e,selected,kind){
+ const list=kind==='simple-final'?(ensureSimpleFinals(e).pairs||[]):(e.pairs||[]);
+ return list.map(function(pair){
+  const label=kind==='simple-final'?simplePairName(e,pair.id):pairName(e,pair.id);
+  return '<option value="'+esc(pair.id)+'" '+(String(pair.id)===String(selected)?'selected':'')+'>'+esc(label)+'</option>';
+ }).join('');
 }
 function pamManualPlayerOptions(e,selected){
  return (e.playerIds||[]).map(function(id){const player=playerById(id);return '<option value="'+esc(id)+'" '+(String(id)===String(selected)?'selected':'')+'>'+esc(playerName(player))+'</option>'}).join('');
@@ -7401,7 +7405,7 @@ function pamAdminManualMatchEditorHtml(e,m,index,phase,court,kind){
  const maxCourts=Math.max(1,Number((parent||e).courts)||1),dateValue=info.date||e.date||new Date().toISOString().slice(0,10);
  let teams='';
  if(e.competitionType==='fixed_pairs'){
-  teams='<div class="pam-manual-team-grid"><div class="field"><label>Coppia A</label><select data-manual-pair-a>'+pamManualPairOptions(e,m.pair1)+'</select></div><div class="field"><label>Coppia B</label><select data-manual-pair-b>'+pamManualPairOptions(e,m.pair2)+'</select></div></div>';
+  teams='<div class="pam-manual-team-grid"><div class="field"><label>Coppia A</label><select data-manual-pair-a>'+pamManualPairOptions(e,m.pair1,kind)+'</select></div><div class="field"><label>Coppia B</label><select data-manual-pair-b>'+pamManualPairOptions(e,m.pair2,kind)+'</select></div></div>';
  }else{
   const teamA=Array.isArray(m.t1)?m.t1:[],teamB=Array.isArray(m.t2)?m.t2:[];
   teams='<div class="pam-manual-team-grid"><div><div class="field"><label>Giocatore A1</label><select data-manual-player="a1">'+pamManualPlayerOptions(e,teamA[0])+'</select></div><div class="field"><label>Giocatore A2</label><select data-manual-player="a2">'+pamManualPlayerOptions(e,teamA[1])+'</select></div></div><div><div class="field"><label>Giocatore B1</label><select data-manual-player="b1">'+pamManualPlayerOptions(e,teamB[0])+'</select></div><div class="field"><label>Giocatore B2</label><select data-manual-player="b2">'+pamManualPlayerOptions(e,teamB[1])+'</select></div></div></div>';
@@ -7497,7 +7501,8 @@ function pamSaveManualMatchEdit(button){
   if(e.competitionType==='fixed_pairs'){
    const pair1=card.querySelector('[data-manual-pair-a]').value,pair2=card.querySelector('[data-manual-pair-b]').value;
    if(!pair1||!pair2||pair1===pair2)throw new Error('scegli due coppie diverse');
-   const firstPlayers=(pairById(e,pair1)&&pairById(e,pair1).players||[]).map(String),secondPlayers=(pairById(e,pair2)&&pairById(e,pair2).players||[]).map(String);
+   const firstPair=kind==='simple-final'?simplePairById(e,pair1):pairById(e,pair1),secondPair=kind==='simple-final'?simplePairById(e,pair2):pairById(e,pair2);
+   const firstPlayers=(firstPair&&firstPair.players||[]).map(String),secondPlayers=(secondPair&&secondPair.players||[]).map(String);
    if(firstPlayers.some(function(playerId){return secondPlayers.includes(playerId)}))throw new Error('lo stesso giocatore non può essere presente in entrambe le coppie');
    teamsChanged=String(m.pair1)!==pair1||String(m.pair2)!==pair2;m.pair1=pair1;m.pair2=pair2;
   }else{
