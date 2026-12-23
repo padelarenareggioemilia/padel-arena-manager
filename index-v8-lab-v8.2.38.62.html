@@ -7404,7 +7404,7 @@ function pamAdminManualMatchEditorHtml(e,m,index,phase,court,kind){
  const info=scheduleInfo(e,index,phase,court,kind,m.id),parent=pamNationalParentForEvent(e);
  const maxCourts=Math.max(1,Number((parent||e).courts)||1),dateValue=info.date||e.date||new Date().toISOString().slice(0,10);
  let teams='';
- if(e.competitionType==='fixed_pairs'){
+ if(kind==='simple-final'||e.competitionType==='fixed_pairs'){
   teams='<div class="pam-manual-team-grid"><div class="field"><label>Coppia A</label><select data-manual-pair-a>'+pamManualPairOptions(e,m.pair1,kind)+'</select></div><div class="field"><label>Coppia B</label><select data-manual-pair-b>'+pamManualPairOptions(e,m.pair2,kind)+'</select></div></div>';
  }else{
   const teamA=Array.isArray(m.t1)?m.t1:[],teamB=Array.isArray(m.t2)?m.t2:[];
@@ -7498,7 +7498,7 @@ function pamSaveManualMatchEdit(button){
   if(!Number.isInteger(court)||court<1||court>maxCourts)throw new Error('il campo deve essere compreso tra 1 e '+maxCourts);
   oldTeams={pair1:m.pair1,pair2:m.pair2,t1:Array.isArray(m.t1)?m.t1.slice():null,t2:Array.isArray(m.t2)?m.t2.slice():null};
   let teamsChanged=false;
-  if(e.competitionType==='fixed_pairs'){
+  if(kind==='simple-final'||e.competitionType==='fixed_pairs'){
    const pair1=card.querySelector('[data-manual-pair-a]').value,pair2=card.querySelector('[data-manual-pair-b]').value;
    if(!pair1||!pair2||pair1===pair2)throw new Error('scegli due coppie diverse');
    const firstPair=kind==='simple-final'?simplePairById(e,pair1):pairById(e,pair1),secondPair=kind==='simple-final'?simplePairById(e,pair2):pairById(e,pair2);
