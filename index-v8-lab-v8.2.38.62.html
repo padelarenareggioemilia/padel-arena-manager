@@ -7481,12 +7481,12 @@ function pamDeleteManualMatch(button){
 function pamSaveManualMatchEdit(button){
  if(!pamIsAdmin()){pamToast('Modifica riservata all’amministratore.','error');return}
  const e=currentEvent(),id=String(button.getAttribute('data-save-manual-match')||''),kind=button.getAttribute('data-manual-match-kind')||'match';
- const card=button.closest(kind==='final'?'[data-fixed-final-match]':'[data-match-card]'),msg=card&&card.querySelector('.match-message');
+ const card=button.closest(kind==='final'?'[data-fixed-final-match]':kind==='simple-final'?'[data-simple-stage]':'[data-match-card]'),msg=card&&card.querySelector('.match-message');
  let m=null,oldTeams=null;
  try{
   if(!e||!card)throw new Error('partita non disponibile');
   const found=kind==='final'?pamFindFixedFinalMatch(e,id):null;
-  m=kind==='final'?(found&&found.match):(e.matches||[]).find(function(match){return String(match.id)===id});
+  m=kind==='final'?(found&&found.match):kind==='simple-final'?ensureSimpleFinals(e).semifinals.concat([ensureSimpleFinals(e).final]).find(function(match){return String(match.id)===id}):(e.matches||[]).find(function(match){return String(match.id)===id});
   if(!m)throw new Error('partita non trovata');
   const date=card.querySelector('[data-manual-match-date]').value,time=card.querySelector('[data-manual-match-time]').value,court=Number(card.querySelector('[data-manual-match-court]').value);
   const parent=pamNationalParentForEvent(e),maxCourts=Math.max(1,Number((parent||e).courts)||1);
@@ -7505,7 +7505,7 @@ function pamSaveManualMatchEdit(button){
    if(values.some(function(value){return !value})||new Set(values).size!==4)throw new Error('scegli quattro giocatori diversi');
    teamsChanged=JSON.stringify((m.t1||[]).concat(m.t2||[]).map(String))!==JSON.stringify(values);m.t1=values.slice(0,2);m.t2=values.slice(2);
   }
-  const operationKey=(kind==='final'?'fixed-final-':'match-')+id,op=pamMatchOperation(e,operationKey);
+  const operationKey=(kind==='final'?'fixed-final-':kind==='simple-final'?'simple-':'match-')+id,op=pamMatchOperation(e,operationKey);
   const hasResult=kind==='final'?!!(found&&found.bracket&&found.bracket.results&&found.bracket.results[id]&&found.bracket.results[id].a!==null&&found.bracket.results[id].b!==null):(m.score1!==null&&m.score1!==undefined&&m.score2!==null&&m.score2!==undefined);
   if(teamsChanged&&hasResult&&!confirm('Questa partita ha già un risultato. Cambiando i partecipanti verranno cancellati soltanto il risultato e i parziali di questa partita. Continuare?')){
    m.pair1=oldTeams.pair1;m.pair2=oldTeams.pair2;if(oldTeams.t1)m.t1=oldTeams.t1;if(oldTeams.t2)m.t2=oldTeams.t2;return;
@@ -7524,7 +7524,11 @@ function pamSaveManualMatchEdit(button){
   if(kind==='final'){
    op.manualPair1=m.pair1||null;op.manualPair2=m.pair2||null;
    if(teamsChanged&&found&&found.bracket&&found.bracket.results)delete found.bracket.results[id];
-  }else if(teamsChanged){m.score1=null;m.score2=null;delete m.note}
+  }else if(teamsChanged){m.score1=null;m.score2=null;delete m.note;
+   if(kind==='simple-final'&&id!=="sff"){
+    const sf=ensureSimpleFinals(e);sf.final.score1=null;sf.final.score2=null;sf.final.pair1=null;sf.final.pair2=null;
+   }
+  }
   if(teamsChanged)delete op.setScores;
   if(parent){
    save({operational:true,localOnly:true,eventId:e.id});render();
@@ -8060,7 +8064,7 @@ function simpleStageCard(e,m,label){
  const saved=m.score1!==null&&m.score2!==null;
  const baseIndex=(e.matches||[]).length+(label.indexOf("Semifinale")===0?Number(label.replace(/\D/g,""))-1:2);
  const operationKey="simple-"+m.id;
- return '<div class="match'+pamMatchVisualClass(e,operationKey,saved)+'" data-simple-stage="'+m.id+'"><span class="pill">'+label+'</span>'+matchMetaHtml(e,baseIndex,label,((baseIndex)%Math.max(1,e.courts))+1)+timerHtml(e,operationKey,label.indexOf("Semifinale")===0?"semifinal":"final")+matchupStackHtml(simplePairStackHtml(e,m.pair1),simplePairStackHtml(e,m.pair2))+pamMatchOperationsHtml(e,operationKey)+
+ return '<div class="match'+pamMatchVisualClass(e,operationKey,saved)+'" data-simple-stage="'+m.id+'"><span class="pill">'+label+'</span>'+matchMetaHtml(e,baseIndex,label,((baseIndex)%Math.max(1,e.courts))+1)+timerHtml(e,operationKey,label.indexOf("Semifinale")===0?"semifinal":"final")+matchupStackHtml(simplePairStackHtml(e,m.pair1),simplePairStackHtml(e,m.pair2))+pamAdminManualMatchEditorHtml(e,m,baseIndex,label,((baseIndex)%Math.max(1,e.courts))+1,"simple-final")+pamMatchOperationsHtml(e,operationKey)+
  (saved?'<div class="notice success">Risultato: <b>'+m.score1+' - '+m.score2+'</b></div>'+pamSavedSetScoresHtml(e,operationKey)+'<button class="secondary" data-action="edit-simple-result" data-simple-id="'+m.id+'">Modifica risultato</button>':
  pamSetScoreInputsHtml(e,operationKey)+'<div class="match-message"></div><button class="primary" data-action="save-simple-result" data-simple-id="'+m.id+'">Salva risultato</button>')+'</div>';
 }
