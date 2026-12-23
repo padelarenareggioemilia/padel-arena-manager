@@ -7955,15 +7955,26 @@ function ensureSimpleFinals(e){
 function initSimplePairs(e){
  const sf=ensureSimpleFinals(e),rank=standings(e);
  if(rank.length<8)return false;
- if(!sf.pairs.length){
-  sf.pairs=[
-   {id:"sp1",players:[rank[0].id,rank[7].id]},
-   {id:"sp2",players:[rank[1].id,rank[6].id]},
-   {id:"sp3",players:[rank[2].id,rank[5].id]},
-   {id:"sp4",players:[rank[3].id,rank[4].id]}
+ const snapshot=rank.map(function(r){return r.id}).join("|");
+ const expected=[
+  {id:"sp1",players:[rank[0].id,rank[7].id]},
+  {id:"sp2",players:[rank[1].id,rank[6].id]},
+  {id:"sp3",players:[rank[2].id,rank[5].id]},
+  {id:"sp4",players:[rank[3].id,rank[4].id]}
+ ];
+ const current=sf.pairs||[];
+ const same=current.length===4&&expected.every(function(p,i){
+  const old=current[i];
+  return old&&old.id===p.id&&Array.isArray(old.players)&&old.players[0]===p.players[0]&&old.players[1]===p.players[1];
+ });
+ if(!same||sf.rankingSnapshot!==snapshot){
+  sf.pairs=expected;
+  sf.rankingSnapshot=snapshot;
+  sf.semifinals=[
+   {id:"sf1",pair1:"sp1",pair2:"sp4",score1:null,score2:null},
+   {id:"sf2",pair1:"sp2",pair2:"sp3",score1:null,score2:null}
   ];
-  sf.semifinals[0].pair1="sp1";sf.semifinals[0].pair2="sp4";
-  sf.semifinals[1].pair1="sp2";sf.semifinals[1].pair2="sp3";
+  sf.final={id:"sff",pair1:null,pair2:null,score1:null,score2:null};
   save();
  }
  return true;
