@@ -7405,7 +7405,10 @@ function pamAdminManualMatchEditorHtml(e,m,index,phase,court,kind){
  const info=scheduleInfo(e,index,phase,court,kind,m.id),parent=pamNationalParentForEvent(e);
  const maxCourts=Math.max(1,Number((parent||e).courts)||1),dateValue=info.date||e.date||new Date().toISOString().slice(0,10);
  let teams='';
- if(kind==='simple-final'||e.competitionType==='fixed_pairs'){
+ if(kind==='simple-final'){
+  const pairA=simplePairById(e,m.pair1),pairB=simplePairById(e,m.pair2),a=pairA&&pairA.players||[],b=pairB&&pairB.players||[];
+  teams='<div class="pam-manual-team-grid"><div><div class="field"><label>Giocatore A1</label><select data-manual-player="a1">'+pamManualPlayerOptions(e,a[0])+'</select></div><div class="field"><label>Giocatore A2</label><select data-manual-player="a2">'+pamManualPlayerOptions(e,a[1])+'</select></div></div><div><div class="field"><label>Giocatore B1</label><select data-manual-player="b1">'+pamManualPlayerOptions(e,b[0])+'</select></div><div class="field"><label>Giocatore B2</label><select data-manual-player="b2">'+pamManualPlayerOptions(e,b[1])+'</select></div></div></div>';
+ }else if(e.competitionType==='fixed_pairs'){
   teams='<div class="pam-manual-team-grid"><div class="field"><label>Coppia A</label><select data-manual-pair-a>'+pamManualPairOptions(e,m.pair1,kind)+'</select></div><div class="field"><label>Coppia B</label><select data-manual-pair-b>'+pamManualPairOptions(e,m.pair2,kind)+'</select></div></div>';
  }else{
   const teamA=Array.isArray(m.t1)?m.t1:[],teamB=Array.isArray(m.t2)?m.t2:[];
@@ -7499,10 +7502,18 @@ function pamSaveManualMatchEdit(button){
   if(!Number.isInteger(court)||court<1||court>maxCourts)throw new Error('il campo deve essere compreso tra 1 e '+maxCourts);
   oldTeams={pair1:m.pair1,pair2:m.pair2,t1:Array.isArray(m.t1)?m.t1.slice():null,t2:Array.isArray(m.t2)?m.t2.slice():null};
   let teamsChanged=false;
-  if(kind==='simple-final'||e.competitionType==='fixed_pairs'){
+  if(kind==='simple-final'){
+   const values=['a1','a2','b1','b2'].map(function(key){return card.querySelector('[data-manual-player="'+key+'"]').value});
+   if(values.some(function(value){return !value})||new Set(values).size!==4)throw new Error('scegli quattro giocatori diversi');
+   const sf=ensureSimpleFinals(e),pairA=sf.pairs.find(function(pair){return String(pair.id)===String(m.pair1)}),pairB=sf.pairs.find(function(pair){return String(pair.id)===String(m.pair2)});
+   if(!pairA||!pairB)throw new Error('coppie qualificate non trovate');
+   oldTeams.simpleA=pairA.players.slice();oldTeams.simpleB=pairB.players.slice();
+   teamsChanged=JSON.stringify(pairA.players.map(String).concat(pairB.players.map(String)))!==JSON.stringify(values);
+   pairA.players=values.slice(0,2);pairB.players=values.slice(2);
+  }else if(e.competitionType==='fixed_pairs'){
    const pair1=card.querySelector('[data-manual-pair-a]').value,pair2=card.querySelector('[data-manual-pair-b]').value;
    if(!pair1||!pair2||pair1===pair2)throw new Error('scegli due coppie diverse');
-   const firstPair=kind==='simple-final'?simplePairById(e,pair1):pairById(e,pair1),secondPair=kind==='simple-final'?simplePairById(e,pair2):pairById(e,pair2);
+   const firstPair=pairById(e,pair1),secondPair=pairById(e,pair2);
    const firstPlayers=(firstPair&&firstPair.players||[]).map(String),secondPlayers=(secondPair&&secondPair.players||[]).map(String);
    if(firstPlayers.some(function(playerId){return secondPlayers.includes(playerId)}))throw new Error('lo stesso giocatore non può essere presente in entrambe le coppie');
    teamsChanged=String(m.pair1)!==pair1||String(m.pair2)!==pair2;m.pair1=pair1;m.pair2=pair2;
@@ -7514,13 +7525,13 @@ function pamSaveManualMatchEdit(button){
   const operationKey=(kind==='final'?'fixed-final-':kind==='simple-final'?'simple-':'match-')+id,op=pamMatchOperation(e,operationKey);
   const hasResult=kind==='final'?!!(found&&found.bracket&&found.bracket.results&&found.bracket.results[id]&&found.bracket.results[id].a!==null&&found.bracket.results[id].b!==null):(m.score1!==null&&m.score1!==undefined&&m.score2!==null&&m.score2!==undefined);
   if(teamsChanged&&hasResult&&!confirm('Questa partita ha già un risultato. Cambiando i partecipanti verranno cancellati soltanto il risultato e i parziali di questa partita. Continuare?')){
-   m.pair1=oldTeams.pair1;m.pair2=oldTeams.pair2;if(oldTeams.t1)m.t1=oldTeams.t1;if(oldTeams.t2)m.t2=oldTeams.t2;return;
+   m.pair1=oldTeams.pair1;m.pair2=oldTeams.pair2;if(oldTeams.t1)m.t1=oldTeams.t1;if(oldTeams.t2)m.t2=oldTeams.t2;if(oldTeams.simpleA&&oldTeams.simpleB){const sf=ensureSimpleFinals(e),pa=sf.pairs.find(function(p){return String(p.id)===String(m.pair1)}),pb=sf.pairs.find(function(p){return String(p.id)===String(m.pair2)});if(pa)pa.players=oldTeams.simpleA;if(pb)pb.players=oldTeams.simpleB}return;
   }
   if(parent){
    const schedule=pamEnsureNationalSchedule(parent),assignments=schedule.assignments||(schedule.assignments={}),taskKey=String(e.id)+'|'+kind+'|'+id;
    const conflict=Object.keys(assignments).find(function(key){const a=assignments[key];return key!==taskKey&&a&&a.date===date&&a.time===time&&Number(a.court)===court});
    if(conflict)throw new Error('il Campo '+court+' è già occupato il '+date+' alle '+time);
-   const selectedPlayers=new Set(pamManualMatchPlayerIds(e,m)),tasks=pamNationalScheduleTasks(parent),taskByKey={};tasks.forEach(function(task){taskByKey[pamNationalTaskKey(task)]=task});
+   const selectedPlayers=new Set(kind==='simple-final'?[].concat((simplePairById(e,m.pair1)||{players:[]}).players,(simplePairById(e,m.pair2)||{players:[]}).players).map(String):pamManualMatchPlayerIds(e,m)),tasks=pamNationalScheduleTasks(parent),taskByKey={};tasks.forEach(function(task){taskByKey[pamNationalTaskKey(task)]=task});
    const playerConflict=Object.keys(assignments).find(function(key){if(key===taskKey)return false;const a=assignments[key],task=taskByKey[key];return a&&task&&a.date===date&&a.time===time&&task.players.some(function(playerId){return selectedPlayers.has(String(playerId))})});
    if(playerConflict)throw new Error('uno dei giocatori scelti è già impegnato in un’altra partita alle '+time);
    const oldAssignment=assignments[taskKey]||{};
@@ -7542,7 +7553,7 @@ function pamSaveManualMatchEdit(button){
    pamCloudSyncManualMatchV823849([e.id,parent.id]);
   }else{save({operational:true,eventOnly:true,eventId:e.id});render();pamToast('Partita modificata.','success')}
  }catch(err){
-  if(m&&oldTeams){m.pair1=oldTeams.pair1;m.pair2=oldTeams.pair2;if(oldTeams.t1)m.t1=oldTeams.t1;if(oldTeams.t2)m.t2=oldTeams.t2}
+  if(m&&oldTeams){m.pair1=oldTeams.pair1;m.pair2=oldTeams.pair2;if(oldTeams.t1)m.t1=oldTeams.t1;if(oldTeams.t2)m.t2=oldTeams.t2;if(oldTeams.simpleA&&oldTeams.simpleB){const sf=ensureSimpleFinals(currentEvent()),pa=sf.pairs.find(function(p){return String(p.id)===String(m.pair1)}),pb=sf.pairs.find(function(p){return String(p.id)===String(m.pair2)});if(pa)pa.players=oldTeams.simpleA;if(pb)pb.players=oldTeams.simpleB}}
   if(msg){msg.className='notice error';msg.textContent='Errore: '+err.message}else pamToast(err.message,'error');
  }
 }
