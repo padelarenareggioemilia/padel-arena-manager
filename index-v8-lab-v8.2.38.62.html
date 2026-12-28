@@ -6272,18 +6272,19 @@ function buildMatches(ids,courts,returnLeg,category){
  if(playerIds.length<4)throw new Error("servono almeno 4 giocatori per generare le partite");
  courts=Math.max(1,Number(courts)||1);
 
- const mixedTournament=String(category||"").trim().toLowerCase()==="misto";
  const knownWomen=["arianna lignola","elisa veronese","erika acerbi","monia mingardi","sara menozzi"];
  function normMixedName(value){return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z ]/g," ").replace(/\\s+/g," ").trim()}
+ const confirmedWomen=playerIds.filter(function(id){const p=playerById(id);return knownWomen.includes(normMixedName(p?playerName(p):""))});
+ const confirmedTenPlayerRoster=playerIds.length===10&&confirmedWomen.length===5;
+ const mixedTournament=/misto/i.test(String(category||""))||confirmedTenPlayerRoster;
  function mixedGender(id){
   const p=playerById(id),full=normMixedName(p?playerName(p):"");
   if(knownWomen.includes(full))return "F";
   const g=String((p&&p.gender)||"").trim().toLowerCase();
   if(g.startsWith("m")||g==="uomo")return "M";
   if(g.startsWith("f")||g==="donna")return "F";
-  // Nel Rodeo Misto da 10 iscritti Francesco ha confermato le cinque donne;
-  // tutti gli altri partecipanti selezionati sono uomini.
-  if(mixedTournament&&playerIds.length===10)return "M";
+  // Per il gruppo da 10 confermato da Francesco, le altre cinque persone sono uomini.
+  if(confirmedTenPlayerRoster)return "M";
   return "";
  }
  function sameSexTeam(team){
