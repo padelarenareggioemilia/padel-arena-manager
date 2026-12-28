@@ -6297,10 +6297,17 @@ function buildMatches(ids,courts,returnLeg,category){
  courts=Math.max(1,Number(courts)||1);
 
  const mixedTournament=String(category||"").trim().toLowerCase()==="misto";
+ const knownWomen=["arianna lignola","elisa veronese","erika acerbi","monia mingardi","sara menozzi"];
+ function normMixedName(value){return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z ]/g," ").replace(/\\s+/g," ").trim()}
  function mixedGender(id){
-  const p=playerById(id),g=String((p&&p.gender)||"").trim().toLowerCase();
+  const p=playerById(id),full=normMixedName(p?playerName(p):"");
+  if(knownWomen.includes(full))return "F";
+  const g=String((p&&p.gender)||"").trim().toLowerCase();
   if(g.startsWith("m")||g==="uomo")return "M";
   if(g.startsWith("f")||g==="donna")return "F";
+  // Nel Rodeo Misto da 10 iscritti Francesco ha confermato le cinque donne;
+  // tutti gli altri partecipanti selezionati sono uomini.
+  if(mixedTournament&&playerIds.length===10)return "M";
   return "";
  }
  function sameSexTeam(team){
@@ -6483,6 +6490,7 @@ function buildMatches(ids,courts,returnLeg,category){
  }
 
  if(!selected.length)throw new Error("non è stato possibile generare un calendario senza ripetere le coppie");
+ if(mixedTournament&&selected.some(function(m){return sameSexTeam(m.t1)||sameSexTeam(m.t2)}))throw new Error("Errore: calendario Misto non valido. Nessuna partita è stata salvata.");
 
  const optimized=pamOptimizeRoundGroups(selected,courts);
  const ordered=[];
