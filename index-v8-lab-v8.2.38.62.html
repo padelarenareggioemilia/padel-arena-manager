@@ -7920,8 +7920,8 @@ function ensureSimpleFinals(e){
  };
  return e.simpleFinals;
 }
-function initSimplePairs(e){
- const sf=ensureSimpleFinals(e),rank=standings(e);
+function initSimplePairs(e,sourceRank){
+ const sf=ensureSimpleFinals(e),rank=sourceRank||standings(e);
  if(rank.length<8)return false;
  const snapshot=rank.map(function(r){return r.id}).join("|");
  const expected=[
@@ -8019,13 +8019,27 @@ function sixKnockoutView(e,type){
 }
 function simpleFinalsView(e){
  if(e.playerIds.length===6)return sixKnockoutView(e,"simple");
- if(!initSimplePairs(e))return '<div class="notice error">Per questo formato servono 6 oppure almeno 8 giocatori.</div>';
+ let eliminationHtml="";
+ let sourceRank=null;
+ if(e.playerIds.length===10){
+  initEliminationFromRanking(e);
+  const fs=ensureFinalStages(e),m=fs.elimination,base=(e.matches||[]).length;
+  const card=stageLegCard(e,"elimination",m,"Eliminatoria",1,base,1,"elimination")+
+   (e.eliminationReturnLeg?stageLegCard(e,"elimination",m,"Eliminatoria",2,base+1,1,"elimination"):"");
+  const total=stageAggregate(e,"elimination",m),w=stageWinnerTeam(e,"elimination",m);
+  const summary=total?(total.a===total.b?'<div class="notice error">Totale in parità: <b>'+total.a+' - '+total.b+'</b>.</div>':'<div class="notice success">Qualificati: <b>'+esc(names(w))+'</b></div>'):"";
+  eliminationHtml='<div class="notice"><b>10 giocatori:</b> i primi 6 della classifica accedono direttamente. Il 7°+10° affronta l’8°+9°: i due vincitori completano gli 8 finalisti.</div>'+card+summary;
+  const qualified=semifinalQualified(e);
+  if(qualified.length!==8)return eliminationHtml+'<div class="notice">Completa lo spareggio per determinare gli ultimi 2 qualificati e generare le semifinali.</div>';
+  sourceRank=standings(e).filter(function(row){return qualified.indexOf(row.id)!==-1});
+ }
+ if(!initSimplePairs(e,sourceRank))return eliminationHtml+'<div class="notice error">Non è ancora possibile generare gli 8 finalisti.</div>';
  const sf=ensureSimpleFinals(e),wins=simpleWinners(e);
  if(wins[0]&&wins[1]){sf.final.pair1=wins[0];sf.final.pair2=wins[1]}
  const pairCards=sf.pairs.map(function(p,i){return'<div class="item"><div class="rank">'+(i+1)+'</div><div><b>'+esc(names(p.players))+'</b><div class="muted">Incrocio '+(i+1)+'</div></div></div>'}).join("");
  const semis=sf.semifinals.map(function(m,i){return simpleStageCard(e,m,"Semifinale "+(i+1))}).join("");
  const finalCard=wins[0]&&wins[1]?simpleStageCard(e,sf.final,"Finale"):'<div class="notice">Completa entrambe le semifinali per generare la finale.</div>';
- return '<div class="notice"><b>Incroci automatici:</b> 1°+8°, 2°+7°, 3°+6°, 4°+5°.</div><div class="card"><h2>Coppie qualificate</h2>'+pairCards+'</div>'+semis+finalCard;
+ return eliminationHtml+'<div class="notice"><b>Incroci automatici:</b> 1°+8°, 2°+7°, 3°+6°, 4°+5°.</div><div class="card"><h2>Otto finalisti qualificati</h2>'+pairCards+'</div>'+semis+finalCard;
 }
 function simpleStageCard(e,m,label){
  const saved=m.score1!==null&&m.score2!==null;
