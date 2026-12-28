@@ -8639,6 +8639,7 @@ function initEliminationFromRanking(e){
  const wantedA=[women[3].id,men[4].id]; // penultima donna + ultimo uomo
  const wantedB=[women[4].id,men[3].id]; // ultima donna + penultimo uomo
  const hasResult=[m.score1,m.score2,m.score1R,m.score2R].some(function(v){return v!==null&&v!==undefined});
+ if(m.manualPlayersOverride===true)return true;
  if(!hasResult&&(m.teamA.join("|")!==wantedA.join("|")||m.teamB.join("|")!==wantedB.join("|"))){
   m.teamA=wantedA.slice();m.teamB=wantedB.slice();
   m.score1=null;m.score2=null;m.score1R=null;m.score2R=null;
@@ -8717,7 +8718,11 @@ function eliminationView(e){
  if(n===10){
   initEliminationFromRanking(e);
   const m=fs.elimination;
-  const cards=stageLegCard(e,"elimination",m,"Eliminatoria",1,base,1,"elimination")+
+  const women=pamGenderRankRows(rank,"F"),men=pamGenderRankRows(rank,"M");
+  const selectors='<div class="card"><h2>Modifica coppie eliminatoria</h2><div class="notice">Puoi cambiare i partecipanti prima di registrare il risultato. Le squadre restano miste.</div>'+
+   '<div class="row"><div class="field"><label>Coppia A - Donna</label><select data-team-stage="elimination" data-side="A" data-pos="0">'+stagePlayerOptions(women.map(function(x){return x.id}),m.teamA[0])+'</select></div><div class="field"><label>Coppia A - Uomo</label><select data-team-stage="elimination" data-side="A" data-pos="1">'+stagePlayerOptions(men.map(function(x){return x.id}),m.teamA[1])+'</select></div></div>'+
+   '<div class="row"><div class="field"><label>Coppia B - Donna</label><select data-team-stage="elimination" data-side="B" data-pos="0">'+stagePlayerOptions(women.map(function(x){return x.id}),m.teamB[0])+'</select></div><div class="field"><label>Coppia B - Uomo</label><select data-team-stage="elimination" data-side="B" data-pos="1">'+stagePlayerOptions(men.map(function(x){return x.id}),m.teamB[1])+'</select></div></div></div>';
+  const cards=selectors+stageLegCard(e,"elimination",m,"Eliminatoria",1,base,1,"elimination")+
    (e.eliminationReturnLeg?stageLegCard(e,"elimination",m,"Eliminatoria",2,base+1,1,"elimination"):"");
   const t=stageAggregate(e,"elimination",m),w=stageWinnerTeam(e,"elimination",m);
   const summary=t?(t.a===t.b?'<div class="notice error">Totale in parità: <b>'+t.a+' - '+t.b+'</b>.</div>':'<div class="notice success">Qualificati: <b>'+esc(names(w))+'</b></div>'):"";
@@ -9142,6 +9147,7 @@ function updateStageTeam(select){
  const key=side==="A"?"teamA":"teamB";
  while(m[key].length<2)m[key].push("");
  m[key][pos]=select.value;
+ if(stage==="elimination")m.manualPlayersOverride=true;
  save();
 }
 function eventPlayersView(e){
