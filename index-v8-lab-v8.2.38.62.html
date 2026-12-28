@@ -1451,15 +1451,39 @@ nav{display:none!important}
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 
-<!-- Supabase: parser-blocking load with CDN fallback. -->
+<!-- Supabase: caricamento sequenziale con mirror CDN per Safari/iOS. -->
 <script>
-window.PAM_BUILD_ID="8.2.38.66";
+window.PAM_BUILD_ID="8.2.38.67";
 window.PAM_BUILD_FILE="index-v8-lab-v8.2.38.62.html";
 window.__PAM_SUPABASE_LOADS=["loader-start"];
-</script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.88.0/dist/umd/supabase.min.js"
- onload="window.__PAM_SUPABASE_LOADS.push('jsdelivr-load:'+typeof window.supabase)"
- onerror="this.onerror=function(){window.__PAM_SUPABASE_LOADS.push('fallback-error')};this.src='https://unpkg.com/@supabase/supabase-js@2.88.0/dist/umd/supabase.min.js';">
+window.__pamSupabaseFallback=function(script,index){
+ var mirrors=[
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.88.0/dist/umd/supabase.min.js",
+  "https://unpkg.com/@supabase/supabase-js@2.88.0/dist/umd/supabase.min.js",
+  "https://gcore.jsdelivr.net/npm/@supabase/supabase-js@2.88.0/dist/umd/supabase.min.js",
+  "https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2.88.0/dist/umd/supabase.min.js"
+ ];
+ script.onerror=function(){
+  window.__PAM_SUPABASE_LOADS.push("cdn-"+index+"-error");
+  var next=index+1;
+  if(next<mirrors.length){
+   var replacement=document.createElement("script");
+   replacement.src=mirrors[next];
+   replacement.onload=function(){window.__PAM_SUPABASE_LOADS.push("cdn-"+next+"-load:"+typeof window.supabase)};
+   window.__pamSupabaseFallback(replacement,next);
+   script.parentNode.insertBefore(replacement,script.nextSibling);
+  }else{
+   window.__PAM_SUPABASE_LOADS.push("all-cdn-failed");
+  }
+ };
+};
+(function(){
+ var script=document.createElement("script");
+ script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.88.0/dist/umd/supabase.min.js";
+ script.onload=function(){window.__PAM_SUPABASE_LOADS.push("cdn-0-load:"+typeof window.supabase)};
+ window.__pamSupabaseFallback(script,0);
+ document.head.appendChild(script);
+})();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
 
