@@ -1451,16 +1451,15 @@ nav{display:none!important}
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 
-<!-- Supabase: parser-blocking dynamic insertion before the app scripts. -->
+<!-- Supabase: parser-blocking load with CDN fallback. -->
 <script>
-window.PAM_BUILD_ID="8.2.38.65";
+window.PAM_BUILD_ID="8.2.38.66";
 window.PAM_BUILD_FILE="index-v8-lab-v8.2.38.62.html";
-window.__PAM_SUPABASE_LOADS=[];
-(function(){
- var u="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.88.0/dist/umd/supabase.min.js";
- window.__PAM_SUPABASE_LOADS.push("dynamic-start");
- document.write('<script src="'+u+'" onload="window.__PAM_SUPABASE_LOADS.push(\'umd-load:\'+typeof window.supabase)" onerror="window.__PAM_SUPABASE_LOADS.push(\'umd-error\')"><'+'/script>');
-})();
+window.__PAM_SUPABASE_LOADS=["loader-start"];
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.88.0/dist/umd/supabase.min.js"
+ onload="window.__PAM_SUPABASE_LOADS.push('jsdelivr-load:'+typeof window.supabase)"
+ onerror="this.onerror=function(){window.__PAM_SUPABASE_LOADS.push('fallback-error')};this.src='https://unpkg.com/@supabase/supabase-js@2.88.0/dist/umd/supabase.min.js';">
 </script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
 
@@ -1763,7 +1762,7 @@ html.pam-stable-refresh-v8212 *::after{
 </style>
 
 <script>
-window.PAM_BUILD_ID="8.2.38.61";
+window.PAM_BUILD_ID="8.2.38.66";
 window.PAM_BUILD_FILE="index-v8-lab-v8.2.38.62.html";
 console.info("Padel Arena Manager",PAM_BUILD_ID,"loaded from",location.pathname);
 </script>
