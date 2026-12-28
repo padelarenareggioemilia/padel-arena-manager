@@ -8020,7 +8020,11 @@ function simpleFinalsView(e){
  if(e.playerIds.length===10){
   initEliminationFromRanking(e);
   const fs=ensureFinalStages(e),m=fs.elimination,base=(e.matches||[]).length;
-  const card=stageLegCard(e,"elimination",m,"Eliminatoria",1,base,1,"elimination")+
+  const women=pamGenderRankRows(standings(e),"F"),men=pamGenderRankRows(standings(e),"M");
+  const selectors='<div class="card"><h2>Modifica coppie eliminatoria</h2><div class="notice">Scegli una donna e un uomo per ciascuna coppia. La modifica viene salvata automaticamente.</div>'+
+   '<div class="row"><div class="field"><label>Coppia A - Donna</label><select data-team-stage="elimination" data-side="A" data-pos="0">'+stagePlayerOptions(women.map(function(x){return x.id}),m.teamA[0])+'</select></div><div class="field"><label>Coppia A - Uomo</label><select data-team-stage="elimination" data-side="A" data-pos="1">'+stagePlayerOptions(men.map(function(x){return x.id}),m.teamA[1])+'</select></div></div>'+
+   '<div class="row"><div class="field"><label>Coppia B - Donna</label><select data-team-stage="elimination" data-side="B" data-pos="0">'+stagePlayerOptions(women.map(function(x){return x.id}),m.teamB[0])+'</select></div><div class="field"><label>Coppia B - Uomo</label><select data-team-stage="elimination" data-side="B" data-pos="1">'+stagePlayerOptions(men.map(function(x){return x.id}),m.teamB[1])+'</select></div></div></div>';
+  const card=selectors+stageLegCard(e,"elimination",m,"Eliminatoria",1,base,1,"elimination")+
    (e.eliminationReturnLeg?stageLegCard(e,"elimination",m,"Eliminatoria",2,base+1,1,"elimination"):"");
   const total=stageAggregate(e,"elimination",m),w=stageWinnerTeam(e,"elimination",m);
   const summary=total?(total.a===total.b?'<div class="notice error">Totale in parità: <b>'+total.a+' - '+total.b+'</b>.</div>':'<div class="notice success">Qualificati: <b>'+esc(names(w))+'</b></div>'):"";
@@ -8725,7 +8729,7 @@ function eliminationView(e){
    (e.eliminationReturnLeg?stageLegCard(e,"elimination",m,"Eliminatoria",2,base+1,1,"elimination"):"");
   const t=stageAggregate(e,"elimination",m),w=stageWinnerTeam(e,"elimination",m);
   const summary=t?(t.a===t.b?'<div class="notice error">Totale in parità: <b>'+t.a+' - '+t.b+'</b>.</div>':'<div class="notice success">Qualificati: <b>'+esc(names(w))+'</b></div>'):"";
-  return '<div class="notice"><b>10 giocatori:</b> 7°+10° contro 8°+9°. I vincitori raggiungono i primi 6.</div>'+cards+summary;
+  return '<div class="notice"><b>Rodeo misto:</b> le prime 3 donne e i primi 3 uomini passano direttamente; lo spareggio assegna gli ultimi due posti.</div>'+cards+summary;
  }
  if(n===12||n===14){
   initElimination12(e);
