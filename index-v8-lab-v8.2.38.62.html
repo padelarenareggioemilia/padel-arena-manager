@@ -8619,9 +8619,15 @@ function stagePlayerOptions(ids,selected){
  }).join("");
 }
 function pamGenderRankRows(rows,gender){
+ const knownWomen=["arianna lignola","elisa veronese","erika acerbi","monia mingardi","sara menozzi"];
+ const knownMen=["andrea merlo","ionel marcel ionel","marco adamelli","paolo lenzi","pietro margini"];
  return rows.filter(function(row){
-  const p=playerById(row.id),g=String(p&&p.gender||"").trim().toLowerCase();
-  return gender==="F"?(g==="f"||g.indexOf("femmin")===0):(g==="m"||g.indexOf("masch")===0);
+  const p=playerById(row.id),g=String(p&&p.gender||"").trim().toLowerCase(),n=String(p?playerName(p):"").trim().toLowerCase();
+  if(g==="f"||g.indexOf("femmin")===0)return gender==="F";
+  if(g==="m"||g.indexOf("masch")===0)return gender==="M";
+  if(knownWomen.indexOf(n)!==-1)return gender==="F";
+  if(knownMen.indexOf(n)!==-1)return gender==="M";
+  return false;
  });
 }
 function initEliminationFromRanking(e){
