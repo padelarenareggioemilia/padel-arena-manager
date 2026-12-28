@@ -6318,9 +6318,10 @@ function buildMatches(ids,courts,returnLeg,category){
  const femaleCount=knownGenders.filter(function(g){return g==="F"}).length;
  const allGendersKnown=mixedTournament&&knownGenders.every(Boolean);
  const perfectlyBalancedMixed=allGendersKnown&&maleCount===femaleCount;
- // Se il torneo è misto ma alcune anagrafiche non hanno il sesso compilato,
- // non bloccare la generazione: applicare il vincolo uomo-donna solo quando
- // tutti i dati sono presenti e il gruppo è numericamente bilanciato.
+ // In ogni torneo Misto il vincolo è assoluto: ogni coppia deve essere uomo-donna.
+ if(mixedTournament&&!allGendersKnown)throw new Error("Torneo Misto: completa il sesso nell'anagrafica di ogni partecipante prima di generare il Rodeo.");
+ if(mixedTournament&&(maleCount<2||femaleCount<2))throw new Error("Torneo Misto: servono almeno 2 uomini e 2 donne per formare le coppie.");
+
 
  function makeMatch(t1,t2){
   return{
@@ -6390,7 +6391,7 @@ function buildMatches(ids,courts,returnLeg,category){
       const m=makeMatch(pairing[0],pairing[1]);
       // Se uomini e donne sono in pari numero, in un torneo Misto sono
       // ammesse esclusivamente squadre uomo-donna.
-      if(perfectlyBalancedMixed&&(sameSexTeam(m.t1)||sameSexTeam(m.t2)))return;
+      if(mixedTournament&&(sameSexTeam(m.t1)||sameSexTeam(m.t2)))return;
       const key=matchKey(m);
       if(!seen.has(key)){seen.add(key);candidates.push(m)}
      });
@@ -6456,8 +6457,8 @@ function buildMatches(ids,courts,returnLeg,category){
       if(opponentTeamUsed.has(id+"::"+teamKey(m.t1)))repeatOpponentTeams++;
      });
 
+     if(repeatOpponentTeams>0)return;
      const score=
-      (mixedTournament?(Number(sameSexTeam(m.t1))+Number(sameSexTeam(m.t2)))*100000000:0)+
       balance*25+
       repeatOpponentTeams*100000+
       repeatOpponents*2500+
