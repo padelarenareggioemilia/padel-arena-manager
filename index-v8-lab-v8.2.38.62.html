@@ -7922,31 +7922,28 @@ function ensureSimpleFinals(e){
 }
 function initSimplePairs(e,sourceRank){
  const sf=ensureSimpleFinals(e),rank=sourceRank||standings(e);
- if(rank.length<8)return false;
- const snapshot=rank.map(function(r){return r.id}).join("|");
+ const women=pamGenderRankRows(rank,"F"),men=pamGenderRankRows(rank,"M");
+ if(women.length!==4||men.length!==4)return false;
+ const snapshot="F:"+women.map(function(r){return r.id}).join("|")+";M:"+men.map(function(r){return r.id}).join("|");
  const expected=[
-  {id:"sp1",players:[rank[0].id,rank[7].id]},
-  {id:"sp2",players:[rank[1].id,rank[6].id]},
-  {id:"sp3",players:[rank[2].id,rank[5].id]},
-  {id:"sp4",players:[rank[3].id,rank[4].id]}
+  {id:"sp1",players:[women[0].id,men[3].id]},
+  {id:"sp2",players:[women[1].id,men[2].id]},
+  {id:"sp3",players:[women[2].id,men[1].id]},
+  {id:"sp4",players:[women[3].id,men[0].id]}
  ];
  const current=sf.pairs||[];
- // Le coppie modificate manualmente restano tali finché non cambia la classifica.
  if(sf.manualPlayersOverride===true&&sf.rankingSnapshot===snapshot&&current.length===4)return true;
  const same=current.length===4&&expected.every(function(p,i){
   const old=current[i];
   return old&&old.id===p.id&&Array.isArray(old.players)&&old.players[0]===p.players[0]&&old.players[1]===p.players[1];
  });
  if(!same||sf.rankingSnapshot!==snapshot){
-  sf.manualPlayersOverride=false;
-  sf.pairs=expected;
-  sf.rankingSnapshot=snapshot;
+  sf.manualPlayersOverride=false;sf.pairs=expected;sf.rankingSnapshot=snapshot;
   sf.semifinals=[
    {id:"sf1",pair1:"sp1",pair2:"sp4",score1:null,score2:null},
    {id:"sf2",pair1:"sp2",pair2:"sp3",score1:null,score2:null}
   ];
-  sf.final={id:"sff",pair1:null,pair2:null,score1:null,score2:null};
-  save();
+  sf.final={id:"sff",pair1:null,pair2:null,score1:null,score2:null};save();
  }
  return true;
 }
@@ -8028,7 +8025,7 @@ function simpleFinalsView(e){
    (e.eliminationReturnLeg?stageLegCard(e,"elimination",m,"Eliminatoria",2,base+1,1,"elimination"):"");
   const total=stageAggregate(e,"elimination",m),w=stageWinnerTeam(e,"elimination",m);
   const summary=total?(total.a===total.b?'<div class="notice error">Totale in parità: <b>'+total.a+' - '+total.b+'</b>.</div>':'<div class="notice success">Qualificati: <b>'+esc(names(w))+'</b></div>'):"";
-  eliminationHtml='<div class="notice"><b>10 giocatori:</b> i primi 6 della classifica accedono direttamente. Il 7°+10° affronta l’8°+9°: i due vincitori completano gli 8 finalisti.</div>'+card+summary;
+  eliminationHtml='<div class="notice"><b>Rodeo misto:</b> le prime 3 donne e i primi 3 uomini accedono direttamente. Penultima donna + ultimo uomo affrontano ultima donna + penultimo uomo: la coppia vincente completa gli 8 finalisti.</div>'+card+summary;
   const qualified=semifinalQualified(e);
   if(qualified.length!==8)return eliminationHtml+'<div class="notice">Completa lo spareggio per determinare gli ultimi 2 qualificati e generare le semifinali.</div>';
   sourceRank=standings(e).filter(function(row){return qualified.indexOf(row.id)!==-1});
@@ -8039,7 +8036,7 @@ function simpleFinalsView(e){
  const pairCards=sf.pairs.map(function(p,i){return'<div class="item"><div class="rank">'+(i+1)+'</div><div><b>'+esc(names(p.players))+'</b><div class="muted">Incrocio '+(i+1)+'</div></div></div>'}).join("");
  const semis=sf.semifinals.map(function(m,i){return simpleStageCard(e,m,"Semifinale "+(i+1))}).join("");
  const finalCard=wins[0]&&wins[1]?simpleStageCard(e,sf.final,"Finale"):'<div class="notice">Completa entrambe le semifinali per generare la finale.</div>';
- return eliminationHtml+'<div class="notice"><b>Incroci automatici:</b> 1°+8°, 2°+7°, 3°+6°, 4°+5°.</div><div class="card"><h2>Otto finalisti qualificati</h2>'+pairCards+'</div>'+semis+finalCard;
+ return eliminationHtml+'<div class="notice"><b>Semifinali miste:</b> 1ª donna + 4° uomo contro 4ª donna + 1° uomo; 2ª donna + 3° uomo contro 3ª donna + 2° uomo.</div><div class="card"><h2>Otto finalisti qualificati</h2>'+pairCards+'</div>'+semis+finalCard;
 }
 function simpleStageCard(e,m,label){
  const saved=m.score1!==null&&m.score2!==null;
@@ -8621,16 +8618,21 @@ function stagePlayerOptions(ids,selected){
   return '<option value="'+id+'" '+(id===selected?"selected":"")+'>'+esc(playerName(playerById(id)))+'</option>';
  }).join("");
 }
-function initEliminationFromRanking(e){
- const fs=ensureFinalStages(e);
- const rank=standings(e);
- if(rank.length!==10)return false;
- const m=fs.elimination;
- const wantedA=[rank[6].id,rank[9].id]; // 7° + 10°
- const wantedB=[rank[7].id,rank[8].id]; // 8° + 9°
- const hasResult=[m.score1,m.score2,m.score1R,m.score2R].some(function(v){
-  return v!==null&&v!==undefined;
+function pamGenderRankRows(rows,gender){
+ return rows.filter(function(row){
+  const p=playerById(row.id),g=String(p&&p.gender||"").trim().toLowerCase();
+  return gender==="F"?(g==="f"||g.indexOf("femmin")===0):(g==="m"||g.indexOf("masch")===0);
  });
+}
+function initEliminationFromRanking(e){
+ const fs=ensureFinalStages(e),rank=standings(e);
+ if(rank.length!==10)return false;
+ const women=pamGenderRankRows(rank,"F"),men=pamGenderRankRows(rank,"M");
+ if(women.length!==5||men.length!==5)return false;
+ const m=fs.elimination;
+ const wantedA=[women[3].id,men[4].id]; // penultima donna + ultimo uomo
+ const wantedB=[women[4].id,men[3].id]; // ultima donna + penultimo uomo
+ const hasResult=[m.score1,m.score2,m.score1R,m.score2R].some(function(v){return v!==null&&v!==undefined});
  if(!hasResult&&(m.teamA.join("|")!==wantedA.join("|")||m.teamB.join("|")!==wantedB.join("|"))){
   m.teamA=wantedA.slice();m.teamB=wantedB.slice();
   m.score1=null;m.score2=null;m.score1R=null;m.score2R=null;
@@ -8746,7 +8748,10 @@ function eliminationView(e){
 function semifinalQualified(e){
  const rank=standings(e),n=rank.length;
  if(n===8)return rank.map(function(x){return x.id});
- if(n===10)return rank.slice(0,6).map(function(x){return x.id}).concat(eliminationWinners(e));
+ if(n===10){
+  const women=pamGenderRankRows(rank,"F").slice(0,3),men=pamGenderRankRows(rank,"M").slice(0,3),w=eliminationWinners(e);
+  return women.map(function(x){return x.id}).concat(men.map(function(x){return x.id}),w);
+ }
  if(n===12)return rank.slice(0,4).map(function(x){return x.id}).concat(elimination12Winners(e));
  if(n===14)return rank.slice(0,4).map(function(x){return x.id}).concat(elimination12Winners(e));
  if(n===16)return quarterfinalWinners(e);
