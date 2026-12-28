@@ -9233,33 +9233,32 @@ function printCurrentPage(){
  }
  const printClass="print-tab-"+(state.tab||state.view||"page");
  document.body.classList.add(printClass,"pam-pdf-pro-v8213");
+ let cleaned=false;
  const cleanup=function(){
+  if(cleaned)return;
+  cleaned=true;
   document.title=oldTitle;
   document.body.classList.remove(printClass,"pam-pdf-pro-v8213");
   window.removeEventListener("afterprint",cleanup);
  };
  window.addEventListener("afterprint",cleanup);
  try{
-  // Su iPhone la stampa avviata dentro l'iframe dell'app può non aprire il foglio PDF.
-  // Creo una pagina autonoma, con gli stessi CSS e il contenuto già impaginato.
-  const popup=window.open("","_blank");
-  if(popup){
-   const styles=Array.from(document.head.querySelectorAll('style,link[rel="stylesheet"]')).map(function(node){return node.outerHTML}).join("\\n");
-   const body=document.body.cloneNode(true);
-   body.classList.add(printClass,"pam-pdf-pro-v8213");
-   const title=document.title;
-   popup.document.open();
-   popup.document.write('<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+String(title).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})+'</title>'+styles+'</head><body>'+body.innerHTML+'<script>window.onload=function(){setTimeout(function(){window.focus();window.print()},500)}<\/script></body></html>');
-   popup.document.close();
-  }else{
-   window.focus();
-   window.print();
-  }
+  // Stampa nello stesso documento: non aprire finestre/pagine esterne.
+  // Evita che Safari/iOS riapra la versione installata o un'altra versione dell'app.
+  window.focus();
+  requestAnimationFrame(function(){
+   requestAnimationFrame(function(){
+    try{window.print()}catch(printError){
+     console.error("Esportazione PDF V8:",printError);
+     cleanup();
+    }
+   });
+  });
  }catch(printError){
   console.error("Esportazione PDF V8:",printError);
-  try{window.focus();window.print()}catch(fallbackError){console.error("Stampa fallback V8:",fallbackError);}
+  cleanup();
  }
- setTimeout(cleanup,10000);
+ setTimeout(cleanup,15000);
 }
 function deleteEvent(id){
  const e=state.events.find(function(x){return x.id===id});
