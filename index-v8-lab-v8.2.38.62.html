@@ -3619,6 +3619,22 @@ function pamTournamentPlayersModal(id){
 
  document.body.appendChild(overlay);
  overlay.__pamSelected=selected;
+ // Handler diretto: evita che il click di conferma dipenda dal delegatore globale,
+ // che in alcune schermate/overlay Safari può non intercettare il pulsante.
+ const regenerateButton=overlay.querySelector("[data-regenerate-tournament]");
+ if(regenerateButton){
+  regenerateButton.addEventListener("click",function(ev){
+   ev.preventDefault();
+   ev.stopPropagation();
+   try{
+    if(!pamIsAdmin())throw new Error("Solo l’amministratore può rigenerare le partite.");
+    pamRegenerateTournament(String(id));
+   }catch(err){
+    console.error("Click rigenera torneo:",err);
+    pamToast("Avvio generazione non riuscito: "+(err.message||err),"error");
+   }
+  });
+ }
  overlay.dataset.onlySelected="0";
  overlay.querySelector("#pamTournamentPlayerSearch").addEventListener("input",drawRows);
  const recoverAccepted=overlay.querySelector("[data-recover-accepted-registrations]");
