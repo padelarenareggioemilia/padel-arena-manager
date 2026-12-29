@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>Padel Arena Manager V8.2.38.62 · CIRCUITI LIVE</title>
+<title>Padel Arena Manager V8.2.38.64 · CIRCUITI LIVE</title>
 <style>
 :root{--bg:#07111f;--panel:#122139;--panel2:#192c49;--line:#2b4267;--text:#f8fafc;--muted:#a5b4ca;--accent:#b7ff3c;--aqua:#5eead4;--danger:#fb7185;--warn:#facc15}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#07101d,#0b1729);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -8645,9 +8645,14 @@ function pamGenderRankRows(rows,gender){
  const knownWomen=["arianna lignola","elisa veronese","erika acerbi","monia mingardi","sara menozzi"];
  const knownMen=["andrea merlo","ionel marcel ionel","marco adamelli","paolo lenzi","pietro margini"];
  return rows.filter(function(row){
-  const p=playerById(row.id),g=String(p&&p.gender||"").trim().toLowerCase(),n=String(p?playerName(p):"").trim().toLowerCase();
-  if(g==="f"||g.indexOf("femmin")===0)return gender==="F";
-  if(g==="m"||g.indexOf("masch")===0)return gender==="M";
+  const p=playerById(row.id);
+  const raw=[p&&p.gender,p&&p.sesso,p&&p.sex,p&&p.genere].map(function(v){return String(v||"").trim().toLowerCase()}).filter(Boolean).join(" ");
+  const n=String(p?playerName(p):"").trim().toLowerCase();
+  const tokens=raw.split(/[ ,;|/]+/).filter(Boolean);
+  const isFemale=tokens.some(function(v){return ["f","femmina","femminile","female","woman","women","donna"].indexOf(v)!==-1})||raw.indexOf("femmin")!==-1||raw.indexOf("donn")!==-1;
+  const isMale=tokens.some(function(v){return ["m","maschio","maschile","male","man","men","uomo"].indexOf(v)!==-1})||raw.indexOf("masch")!==-1||raw.indexOf("uom")!==-1;
+  if(isFemale&&!isMale)return gender==="F";
+  if(isMale&&!isFemale)return gender==="M";
   if(knownWomen.indexOf(n)!==-1)return gender==="F";
   if(knownMen.indexOf(n)!==-1)return gender==="M";
   return false;
