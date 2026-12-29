@@ -8655,7 +8655,9 @@ function pamGenderRankRows(rows,gender){
   if(isMale&&!isFemale)return gender==="M";
   if(knownWomen.indexOf(n)!==-1)return gender==="F";
   if(knownMen.indexOf(n)!==-1)return gender==="M";
-  return false;
+  // Dati anagrafici incompleti: non nascondere mai un iscritto.
+  // I giocatori senza genere riconosciuto restano selezionabili in entrambi i menu.
+  return true;
  });
 }
 function initEliminationFromRanking(e){
