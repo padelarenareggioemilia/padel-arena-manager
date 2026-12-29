@@ -8648,8 +8648,9 @@ function pamGenderRankRows(rows,gender){
   const p=playerById(row.id);
   const raw=[p&&p.gender,p&&p.sesso,p&&p.sex,p&&p.genere].map(function(v){return String(v||"").trim().toLowerCase()}).filter(Boolean).join(" ");
   const n=String(p?playerName(p):"").trim().toLowerCase();
-  const isFemale=/(^|\\b)(f|femmina|femminile|female|woman|women|donna)(\\b|$)/i.test(raw)||raw.indexOf("femmin")!==-1||raw.indexOf("donn")!==-1;
-  const isMale=/(^|\\b)(m|maschio|maschile|male|man|men|uomo)(\\b|$)/i.test(raw)||raw.indexOf("masch")!==-1||raw.indexOf("uom")!==-1;
+  const tokens=raw.split(/[ ,;|/]+/).filter(Boolean);
+  const isFemale=tokens.some(function(v){return ["f","femmina","femminile","female","woman","women","donna"].indexOf(v)!==-1})||raw.indexOf("femmin")!==-1||raw.indexOf("donn")!==-1;
+  const isMale=tokens.some(function(v){return ["m","maschio","maschile","male","man","men","uomo"].indexOf(v)!==-1})||raw.indexOf("masch")!==-1||raw.indexOf("uom")!==-1;
   if(isFemale&&!isMale)return gender==="F";
   if(isMale&&!isFemale)return gender==="M";
   if(knownWomen.indexOf(n)!==-1)return gender==="F";
