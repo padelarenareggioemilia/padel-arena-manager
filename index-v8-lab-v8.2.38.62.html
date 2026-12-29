@@ -3722,13 +3722,30 @@ function pamResetEventGeneratedData(e){
  e.simpleFinals=null;
  e.fixedFinals={semifinals:[],final:{pair1:null,pair2:null,score1:null,score2:null}};
 }
-function pamRegenerateTournament(id){
- let overlay=null,button=null;
+async function pamRegenerateTournament(id){
+ let overlay=null,button=null,stage="Avvio";
+ const showStage=function(message,isError){
+  if(overlay&&overlay.isConnected){
+   let status=overlay.querySelector("#pamRegenerateStatus");
+   if(!status){
+    status=document.createElement("div");
+    status.id="pamRegenerateStatus";
+    status.style.cssText="margin:10px 0;padding:12px 14px;border-radius:10px;background:#102b42;color:#fff;font-weight:700;font-size:14px;line-height:1.4";
+    const action=overlay.querySelector("[data-regenerate-tournament]");
+    if(action&&action.parentNode)action.parentNode.insertBefore(status,action);
+    else overlay.appendChild(status);
+   }
+   status.textContent=message;
+   status.style.background=isError?"#5b2028":"#102b42";
+   status.style.color="#fff";
+  }
+  if(button&&button.isConnected){button.disabled=!isError;button.textContent=isError?"RIPROVA":"GENERAZIONE IN CORSO…"}
+ };
  try{
   const eventIndex=state.events.findIndex(function(x){return String(x.id)===String(id)});
   if(eventIndex<0)throw new Error("Torneo non trovato.");
   const original=state.events[eventIndex];
-  if(!pamIsAdmin())throw new Error("Solo l’amministratore può rigenerare le partite. Puoi salvare i partecipanti senza rigenerare.");
+  if(!pamIsAdmin())throw new Error("Solo l’amministratore può rigenerare le partite.");
   overlay=document.getElementById("pamTournamentPlayersOverlay");
   if(!overlay)throw new Error("Finestra partecipanti non disponibile.");
   button=overlay.querySelector("[data-regenerate-tournament]");
@@ -3739,8 +3756,9 @@ function pamRegenerateTournament(id){
   if(ids.length<4)throw new Error("Seleziona almeno 4 giocatori.");
   if(original.competitionType==="fixed_pairs"&&ids.length%2!==0)throw new Error("Per le coppie fisse serve un numero pari di giocatori.");
   if(!confirm("Confermi la nuova lista partecipanti? Partite, risultati, timer e fasi finali verranno rigenerati. I saldi generali non verranno cancellati."))return;
-  if(button){button.disabled=true;button.textContent="GENERAZIONE IN CORSO…"}
-  // Lavora su una copia: un errore di generazione non deve azzerare i dati esistenti.
+  showStage("Conferma ricevuta. Preparazione dei "+ids.length+" partecipanti…");
+  await new Promise(function(resolve){setTimeout(resolve,80)});
+  stage="Preparazione dati";
   const e=JSON.parse(JSON.stringify(original));
   e.playerIds=ids.slice();
   e.payments=defaultPayments(ids,e.entryFee||0);
@@ -3750,27 +3768,33 @@ function pamRegenerateTournament(id){
    e.ledger[pid]={carried:Math.max(0,Number((p&&p.tokenBalance)||0)),spent:0,podium:0};
   });
   pamResetEventGeneratedData(e);
+  showStage("Partecipanti pronti. Generazione del calendario…");
+  await new Promise(function(resolve){setTimeout(resolve,80)});
+  stage="Generazione calendario";
   if(e.competitionType==="fixed_pairs"){
    const built=e.nationalParentId?pamBuildNationalFixedPairsV823825(e):buildFixedPairs(ids,e.pairsPerGroup||4,Math.max(1,Number(e.courts)||1),!!e.returnLeg);
    e.pairs=built.pairs||[];e.matches=built.matches||[];
   }else{
    e.matches=buildMatches(ids,Math.max(1,Number(e.courts)||1),!!e.returnLeg,e.category)||[];
   }
-  if(!e.matches.length)throw new Error("La generazione non ha prodotto partite.");
+  if(!e.matches.length)throw new Error("Il generatore non ha prodotto partite. Controlla categoria e dati dei partecipanti.");
+  showStage(e.matches.length+" partite create. Salvataggio…");
+  await new Promise(function(resolve){setTimeout(resolve,50)});
+  stage="Salvataggio locale";
   state.events[eventIndex]=e;
   if(e.nationalParentId)pamRebuildNationalSchedule(e.nationalParentId,true);
-  try{save({operational:true,eventOnly:!e.nationalParentId,eventId:e.id});}catch(saveErr){state.events[eventIndex]=original;throw saveErr;}
+  save({operational:true,eventOnly:!e.nationalParentId,eventId:e.id});
+  stage="Completamento";
   overlay.remove();
   state.currentEventId=e.id;state.view="event";state.tab="matches";
   render();
   pamToast(ids.length+" partecipanti salvati · "+e.matches.length+" partite generate.","success");
  }catch(err){
-  console.error("Rigenerazione torneo:",err);
-  pamToast("Rigenerazione non riuscita: "+(err.message||err),"error");
-  if(button&&button.isConnected){button.disabled=false;button.textContent="Salva partecipanti e rigenera partite"}
+  console.error("Rigenerazione torneo - "+stage+":",err);
+  showStage("ERRORE in "+stage+": "+(err&&err.message?err.message:String(err)),true);
+  if(button&&button.isConnected){button.disabled=false;button.textContent="RIPROVA"}
  }
 }
-
 function pamRegistrationPersonName(person){
  if(!person)return "Giocatore";
  const d=person.data||person;
