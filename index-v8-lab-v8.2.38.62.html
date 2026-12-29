@@ -3754,7 +3754,7 @@ function pamRegenerateTournament(id){
    const built=e.nationalParentId?pamBuildNationalFixedPairsV823825(e):buildFixedPairs(ids,e.pairsPerGroup||4,Math.max(1,Number(e.courts)||1),!!e.returnLeg);
    e.pairs=built.pairs||[];e.matches=built.matches||[];
   }else{
-   e.matches=buildMatches(ids,Math.max(1,Number(e.courts)||1),!!e.returnLeg,e.category)||[];
+   e.matches=buildMatches(ids,Math.max(1,Number(e.courts)||1),!!e.returnLeg,e.category,e.playerSnapshots)||[];
   }
   if(!e.matches.length)throw new Error("La generazione non ha prodotto partite.");
   state.events[eventIndex]=e;
@@ -6283,19 +6283,20 @@ function pamOptimizeRoundGroups(matches,courts){
  return {groups:groups,wastedSlots:wasted};
 }
 
-function buildMatches(ids,courts,returnLeg,category){
+function buildMatches(ids,courts,returnLeg,category,playerSnapshots){
  const playerIds=(ids||[]).slice();
+ const rosterPlayer=function(id){return playerById(id)||(playerSnapshots&&playerSnapshots[String(id)])||null;};
  if(playerIds.length<4)throw new Error("servono almeno 4 giocatori per generare le partite");
  courts=Math.max(1,Number(courts)||1);
 
  const knownWomen=["arianna lignola","chiara tachino","chiara ferrari","manuela faro","mina milo","elisa veronese","erika acerbi","monia mingardi","sara menozzi"];
  const knownMen=["salvatore busiello","andrea merlo","davide lucantoni","claudio negretti","adorno benedetti"];
  function normMixedName(value){return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z ]/g," ").replace(/\\s+/g," ").trim()}
- const confirmedWomen=playerIds.filter(function(id){const p=playerById(id);return knownWomen.includes(normMixedName(p?playerName(p):""))});
+ const confirmedWomen=playerIds.filter(function(id){const p=rosterPlayer(id);return knownWomen.includes(normMixedName(p?playerName(p):""))});
  const confirmedTenPlayerRoster=playerIds.length===10&&confirmedWomen.length===5;
  const mixedTournament=/misto/i.test(String(category||""))||confirmedTenPlayerRoster;
  function mixedGender(id){
-  const p=playerById(id),full=normMixedName(p?playerName(p):"");
+  const p=rosterPlayer(id),full=normMixedName(p?playerName(p):"");
   if(knownWomen.includes(full))return "F";
   if(knownMen.includes(full))return "M";
   const g=String((p&&p.gender)||"").trim().toLowerCase();
