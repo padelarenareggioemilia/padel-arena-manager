@@ -6911,29 +6911,6 @@ function pamNationalFinalSlotV823846(category,tier,round,index){
  };
  return slots[key]&&slots[key][level]&&slots[key][level][stage]?slots[key][level][stage][index]||null:null;
 }
-function pamScheduleMinutesV823867(value){
- const parts=String(value||"").split(":").map(Number);
- return parts.length===2&&parts.every(Number.isFinite)?parts[0]*60+parts[1]:null;
-}
-function pamScheduleOverlapV823867(dateA,timeA,durationA,dateB,timeB,durationB){
- if(String(dateA||"")!==String(dateB||""))return false;
- const a=pamScheduleMinutesV823867(timeA),b=pamScheduleMinutesV823867(timeB);
- if(a===null||b===null)return false;
- const da=Math.max(1,Number(durationA)||1),db=Math.max(1,Number(durationB)||1);
- return a<b+db&&b<a+da;
-}
-function pamNationalAssignmentConflictV823867(parent,assignments,taskByKey,candidate,excludeKey,players,duration){
- const selected=new Set((players||[]).map(String)),keys=Object.keys(assignments||{});
- for(let i=0;i<keys.length;i++){
-  const key=keys[i];if(key===excludeKey)continue;
-  const a=assignments[key],task=taskByKey[key];if(!a)continue;
-  const otherDuration=task&&task.kind==="final"?50:Math.max(1,Number(parent.slotDuration||parent.estimatedMatchDuration||parent.matchDuration)||20);
-  if(!pamScheduleOverlapV823867(candidate.date,candidate.time,duration,a.date,a.time,otherDuration))continue;
-  if(Number(a.court)===Number(candidate.court))return {type:"court",key:key,assignment:a};
-  if(task&&(task.players||[]).some(function(id){return selected.has(String(id))}))return {type:"player",key:key,assignment:a,task:task};
- }
- return null;
-}
 function pamBuildNationalFinalScheduleV823846(parent){
  const previous=parent.nationalSchedule&&parent.nationalSchedule.assignments||{},assignments={},overflow=[];
  Object.keys(previous).forEach(function(key){if(key.includes("|match|"))assignments[key]=previous[key]});
@@ -6947,11 +6924,6 @@ function pamBuildNationalFinalScheduleV823846(parent){
      const slot=pamNationalFinalSlotV823846(child.nationalCategory||child.category,tierKey,round.name,index);
      const taskKey=String(child.id)+"|final|"+String(match.id);
      if(!slot){overflow.push({key:taskKey,category:child.nationalCategory||child.category||"",label:(bracket.name||tierKey)+" · "+(match.label||round.name)});return}
-     const task=pamNationalScheduleTasks(parent).find(function(row){return pamNationalTaskKey(row)===taskKey;});
-     const taskByKey={};pamNationalScheduleTasks(parent).forEach(function(row){taskByKey[pamNationalTaskKey(row)]=row});
-     const candidate={date:finalDate,time:slot[0],court:slot[1]};
-     const conflict=pamNationalAssignmentConflictV823867(parent,assignments,taskByKey,candidate,taskKey,task?task.players:[],50);
-     if(conflict){overflow.push({key:taskKey,category:child.nationalCategory||child.category||"",label:(bracket.name||tierKey)+" · "+(match.label||round.name),reason:conflict.type});return}
      assignments[taskKey]={date:finalDate,time:slot[0],court:slot[1],category:child.nationalCategory||child.category||"",label:(bracket.name||tierKey)+" · "+(match.label||round.name)};
     });
    });
@@ -7505,29 +7477,15 @@ function pamSaveManualMatchEdit(button){
   }
   if(parent){
    const schedule=pamEnsureNationalSchedule(parent),assignments=schedule.assignments||(schedule.assignments={}),taskKey=String(e.id)+'|'+kind+'|'+id;
-   const selectedPlayerIds=kind==='simple-final'?[].concat((simplePairById(e,m.pair1)||{players:[]}).players,(simplePairById(e,m.pair2)||{players:[]}).players).map(String):pamManualMatchPlayerIds(e,m);
-   const tasks=pamNationalScheduleTasks(parent),taskByKey={};tasks.forEach(function(task){taskByKey[pamNationalTaskKey(task)]=task});
-   const duration=kind==='final'?50:Math.max(1,Number(parent.slotDuration||parent.estimatedMatchDuration||parent.matchDuration)||20);
-   const conflict=pamNationalAssignmentConflictV823867(parent,assignments,taskByKey,{date:date,time:time,court:court},taskKey,selectedPlayerIds,duration);
-   if(conflict&&conflict.type==='court')throw new Error('il Campo '+court+' è già occupato in una partita con orario sovrapposto il '+date);
-   if(conflict&&conflict.type==='player')throw new Error('uno dei giocatori scelti è già impegnato in un’altra partita con orario sovrapposto il '+date);
+   const conflict=Object.keys(assignments).find(function(key){const a=assignments[key];return key!==taskKey&&a&&a.date===date&&a.time===time&&Number(a.court)===court});
+   if(conflict)throw new Error('il Campo '+court+' è già occupato il '+date+' alle '+time);
+   const selectedPlayers=new Set(kind==='simple-final'?[].concat((simplePairById(e,m.pair1)||{players:[]}).players,(simplePairById(e,m.pair2)||{players:[]}).players).map(String):pamManualMatchPlayerIds(e,m)),tasks=pamNationalScheduleTasks(parent),taskByKey={};tasks.forEach(function(task){taskByKey[pamNationalTaskKey(task)]=task});
+   const playerConflict=Object.keys(assignments).find(function(key){if(key===taskKey)return false;const a=assignments[key],task=taskByKey[key];return a&&task&&a.date===date&&a.time===time&&task.players.some(function(playerId){return selectedPlayers.has(String(playerId))})});
+   if(playerConflict)throw new Error('uno dei giocatori scelti è già impegnato in un’altra partita alle '+time);
    const oldAssignment=assignments[taskKey]||{};
    assignments[taskKey]={date:date,time:time,court:court,category:oldAssignment.category||e.nationalCategory||e.category||'',label:oldAssignment.label||m.label||m.round||''};
    schedule.locked=true;schedule.scheduled=Object.keys(assignments).length;schedule.manualUpdatedAt=new Date().toISOString();schedule.fingerprint=pamNationalScheduleFingerprint(parent);
-  }else{
-   const selectedPlayerIds=kind==='simple-final'?[].concat((simplePairById(e,m.pair1)||{players:[]}).players,(simplePairById(e,m.pair2)||{players:[]}).players).map(String):pamManualMatchPlayerIds(e,m);
-   const duration=kind==='final'?50:Math.max(1,Number(e.slotDuration||e.estimatedMatchDuration||e.matchDuration)||20);
-   const conflict=(e.matches||[]).find(function(other,index){
-    if(String(other.id)===id)return false;
-    const info=scheduleInfo(e,index,other.group||other.round||'Gironi',((index)%Math.max(1,Number(e.courts)||1))+1,'match',other.id);
-    if(!info||!info.date||!info.hour)return false;
-    if(!pamScheduleOverlapV823867(date,time,duration,info.date,info.hour,duration))return false;
-    if(Number(info.court)===court)return true;
-    return pamManualMatchPlayerIds(e,other).some(function(pid){return selectedPlayerIds.includes(String(pid))});
-   });
-   if(conflict)throw new Error('Campo o giocatore già impegnato in un’altra partita con orario sovrapposto.');
-   op.manualSchedule={date:date,time:time,court:court};
-  }
+  }else op.manualSchedule={date:date,time:time,court:court};
   if(kind==='final'){
    op.manualPair1=m.pair1||null;op.manualPair2=m.pair2||null;
    if(teamsChanged&&found&&found.bracket&&found.bracket.results)delete found.bracket.results[id];
