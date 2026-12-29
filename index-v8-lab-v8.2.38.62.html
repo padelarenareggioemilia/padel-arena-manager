@@ -6383,7 +6383,7 @@ function buildMatches(ids,courts,returnLeg,category){
   let bestPenalty=Infinity;
   // Rodeo: evitare cicli di ricerca troppo lunghi che possono congelare Safari.
   // Con 9 o più giocatori il numero di combinazioni cresce rapidamente.
-  const maxAttempts=playerIds.length>=9?120:(playerIds.length>=7?300:600);
+  const maxAttempts=playerIds.length>=9?24:(playerIds.length>=7?120:300);
 
   for(let attempt=0;attempt<maxAttempts;attempt++){
    const pool=shuffle(candidates);
