@@ -3257,8 +3257,10 @@ async function pamCloudLoad(initial,forceReplace){
 
   state.players=remotePlayers;
   state.events=remoteEvents;
-  pamReconcileTokensV8232();
-  state.events.forEach(pamRepairEventPlayerIdsFromMatches);
+  // V8.2.38.67: login is a read-only hydration path.
+  // Never run global duplicate reconciliation or tournament repair here:
+  // both scan/mutate the full registry and can stall the UI on mobile.
+  // Token reconciliation and event repair must be explicit, bounded admin actions.
   state.__playersSource="Supabase completo";
   state.__cloudPlayersCount=remotePlayers.length;
   state.__cloudEventsCount=remoteEvents.length;
