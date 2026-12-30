@@ -2124,7 +2124,7 @@ document.addEventListener('click',function(ev){
  if(ev.target.closest('[data-close-national-live]')||ev.target.id==='pamNationalLiveOverlay'){document.getElementById('pamNationalLiveOverlay')?.remove();return}
  const nationalCategory=ev.target.closest('[data-national-category-tab]');if(nationalCategory){PAM_PUBLIC_NATIONAL.category=nationalCategory.getAttribute('data-national-category-tab');pamRenderPublicNationalLive();return}
  const nationalView=ev.target.closest('[data-national-view-tab]');if(nationalView){PAM_PUBLIC_NATIONAL.view=nationalView.getAttribute('data-national-view-tab');pamRenderPublicNationalLive();return}
- const tab=ev.target.closest('[data-public-champ-tab]');if(tab){document.querySelectorAll('[data-public-champ-tab]').forEach(b=>b.classList.toggle('on',b===tab));const box=document.getElementById('pamPublicChampContent');if(box)box.dataset.tab=tab.getAttribute('data-public-champ-tab');pamRenderPublicChampContent();return}
+
 });
 
 async function pamBootAuth(){
