@@ -3022,12 +3022,15 @@ let pamCloudStableSnapshot={players:0,events:0};
 let pamCloudLastOkAt=0;
 
 async function pamFetchAllRows(table,columns,orderColumn,ascending){
- const pageSize=1000;
+ const pageSize=500;
  let from=0,all=[];
  while(true){
   let q=sb.from(table).select(columns).range(from,from+pageSize-1);
   if(orderColumn)q=q.order(orderColumn,{ascending:ascending!==false});
-  const res=await q;
+  let timer;
+  const timeout=new Promise(function(_,reject){timer=setTimeout(function(){reject(new Error("Timeout Supabase: "+table+" pagina "+(Math.floor(from/pageSize)+1)+" oltre 20 secondi."))},20000)});
+  let res;
+  try{res=await Promise.race([q,timeout])}finally{clearTimeout(timer)}
   if(res.error)throw res.error;
   const rows=res.data||[];
   all=all.concat(rows);
@@ -3177,7 +3180,8 @@ async function pamCloudLoad(initial,forceReplace){
  pamCloudApplyingSnapshot=true;
  pamCloudLoadPromise=(async function(){
   const loadRevision=pamOperationalRevision;
-  const explicitOverwrite=forceReplace==="manual";
+  // Initial login must hydrate the archive from Supabase; only later background refreshes respect the dirty-local guard.
+  const explicitOverwrite=initial===true||forceReplace==="manual";
   const canApplySnapshot=function(){
    return explicitOverwrite||(!pamOperationalDirty&&loadRevision===pamOperationalRevision);
   };
@@ -4541,8 +4545,16 @@ function nav(){
  return '<nav><div><button data-view="home">⌂<br>Home</button><button data-view="championship">🏆<br>Campionato</button><button data-view="players">👥<br>Giocatori</button><button data-view="communications">✉️<br>Comunicazioni</button><button data-view="events">🎾<br>Tornei</button></div></nav>';
 }
 function home(){
- const playerCount=Array.isArray(state.players)?state.players.length:0;
- const eventCount=Array.isArray(state.events)?state.events.length:0;
+ const eventsReady=Number.isFinite(Number(state.__cloudEventsCount));
+ const playersReady=Number.isFinite(Number(state.__cloudPlayersCount));
+ const cloudLoaded=eventsReady&&playersReady;
+ const cloudError=String(state.__cloudLoadError||"");
+ const playerLabel=playersReady?Number(state.__cloudPlayersCount):(cloudError?"NON DISPONIBILE":"CARICAMENTO…");
+ const eventLabel=eventsReady?Number(state.__cloudEventsCount):(cloudError?"NON DISPONIBILE":"CARICAMENTO…");
+ const archiveStatus=cloudLoaded
+  ? '<p class="muted" style="margin:12px 0 0;color:#9dff25">Archivio online sincronizzato</p>'
+  : '<p class="muted" style="margin:12px 0 0;color:'+(cloudError?'#ffb4c0':'#b8c8dc')+'">'+(cloudError?'Sincronizzazione non riuscita: '+esc(cloudError):'Caricamento archivio: '+(eventsReady?'tornei pronti':'tornei in attesa')+' · '+(playersReady?'giocatori pronti':'anagrafica in attesa'))+'</p>'+
+    (cloudError?'<button class="secondary" data-action="cloud-download" style="margin-top:10px">Riprova sincronizzazione</button>':'');
  return header("Padel Arena Manager","Gestione tornei ed eventi")+
  '<section class="card" style="padding:24px;background:linear-gradient(135deg,#102b48,#0b182a);border-color:#16a8ff">'+
   '<div style="font-size:12px;font-weight:900;letter-spacing:.16em;color:#9dff25">PADEL ARENA MANAGER</div>'+
@@ -4550,9 +4562,9 @@ function home(){
   '<p class="muted" style="max-width:680px;margin:0">Crea e gestisci tornei, Rodeo ed eventi tra circoli. Organizza giocatori, partite, risultati e classifiche da un unico punto.</p>'+
  '</section>'+
  '<section class="card"><h2>Archivio</h2><div class="grid">'+
-  '<div class="action" style="cursor:default"><span>🎾 EVENTI</span><b>'+eventCount+'</b><span>Tornei ed eventi salvati</span></div>'+
-  '<div class="action" style="cursor:default"><span>👥 GIOCATORI</span><b>'+playerCount+'</b><span>Giocatori in anagrafica</span></div>'+
- '</div></section>'+
+  '<div class="action" style="cursor:default"><span>🎾 EVENTI</span><b>'+eventLabel+'</b><span>Tornei ed eventi salvati</span></div>'+
+  '<div class="action" style="cursor:default"><span>👥 GIOCATORI</span><b>'+playerLabel+'</b><span>Giocatori in anagrafica</span></div>'+
+ '</div>'+archiveStatus+'</section>'+
  '<section class="card"><h2>Accesso rapido</h2><div class="grid">'+
   '<button class="action" data-view="new"><span>＋</span><b>Nuovo torneo</b><span>Crea un torneo o un evento</span></button>'+
   '<button class="action" data-view="events"><span>🎾</span><b>Tornei ed eventi</b><span>Calendari, partite e risultati</span></button>'+
