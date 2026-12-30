@@ -3213,19 +3213,19 @@ async function pamCloudLoad(initial,forceReplace){
   try{
    playerRows=await pamFetchAllRows("players","id,data,photo_url,updated_at","updated_at",true);
   }catch(playerLoadError){
-   console.warn("Anagrafica online lenta; mantengo la copia locale mentre i tornei restano aggiornati.",playerLoadError);
-   playerRows=(state.players||[]).map(function(p){return{id:p.id,data:p,photo_url:p.photoUrl||"",updated_at:null}});
-   pamToast("Torneo assegnato disponibile. L'anagrafica giocatori usa temporaneamente la copia sul dispositivo.","success");
+   state.__cloudLoadError="Anagrafica giocatori: "+String(playerLoadError&&playerLoadError.message||playerLoadError);
+   console.error("Caricamento anagrafica Supabase non riuscito.",playerLoadError);
+   if(!pamIsUserEditing()){pamStableRenderV8212();pamApplyRole()}
+   throw playerLoadError;
   }
 
-  const remotePlayersRaw=playerRows.map(function(r){
+  // Keep the database rows and their IDs intact. No global dedupe/merge is allowed during login.
+  const remotePlayers=playerRows.map(function(r){
    return Object.assign({},r.data||{},{
     id:r.id,
     photoUrl:r.photo_url||((r.data||{}).photoUrl)||""
    });
   });
-  const __normV822=pamNormalizeAndDedupeV822(remotePlayersRaw);
-  const remotePlayers=__normV822.players;
 
   const remoteEventsRaw=eventRows.map(function(r){
    return Object.assign({},r.data||{},{
@@ -3241,8 +3241,8 @@ async function pamCloudLoad(initial,forceReplace){
     status:r.status
    });
   });
-  const remoteEvents=pamFilterEventsForRole(remoteEventsRaw.map(function(e){return pamReplaceIdsDeepV822(e,__normV822.idMap)}));
-  const secondFemaleV8222=pamIsAdmin()?pamEnsureSecondFemaleV8222(remotePlayers,remoteEvents):{restored:false,event:null,repaired:false};
+  const remoteEvents=pamFilterEventsForRole(remoteEventsRaw);
+  const secondFemaleV8222={restored:false,event:null,repaired:false};
 
   if(pamCloudStableSnapshot.players>0 && remotePlayers.length===0)
    throw new Error("Snapshot giocatori vuoto rifiutato.");
