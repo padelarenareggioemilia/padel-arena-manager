@@ -2694,7 +2694,12 @@ function save(options){
  options=options||{};
  pamEnsureEventPlayerSnapshots();
  pamProtectCurrentEdit(5000);
- if(options.operational===true){
+ // Ogni modifica applicativa deve proteggere lo stato locale dagli snapshot
+ // Realtime/polling già in corso. In precedenza solo le operazioni marcate
+ // "operational" incrementavano la revisione: il salvataggio dei risultati
+ // chiamava save() senza opzioni e poteva quindi essere sovrascritto da un
+ // download remoto iniziato prima del salvataggio.
+ if(options.operational===true || options.localOnly!==true){
   pamOperationalRevision++;
   pamOperationalDirty=true;
   const active=currentEvent();
