@@ -4551,15 +4551,15 @@ function nav(){
  return '<nav><div><button data-view="home">⌂<br>Home</button><button data-view="championship">🏆<br>Campionato</button><button data-view="players">👥<br>Giocatori</button><button data-view="communications">✉️<br>Comunicazioni</button><button data-view="events">🎾<br>Tornei</button></div></nav>';
 }
 function home(){
- const cloudLoaded=!!pamInitialCloudHydrated;
+ const eventsReady=Number.isFinite(Number(state.__cloudEventsCount));
+ const playersReady=Number.isFinite(Number(state.__cloudPlayersCount));
+ const cloudLoaded=eventsReady&&playersReady;
  const cloudError=String(state.__cloudLoadError||"");
- const playerCount=cloudLoaded?(Number(state.__cloudPlayersCount)||0):null;
- const eventCount=cloudLoaded?(Number(state.__cloudEventsCount)||0):null;
- const playerLabel=cloudLoaded?playerCount:(cloudError?"NON DISPONIBILE":"CARICAMENTO…");
- const eventLabel=cloudLoaded?eventCount:(cloudError?"NON DISPONIBILE":"CARICAMENTO…");
+ const playerLabel=playersReady?Number(state.__cloudPlayersCount):(cloudError?"NON DISPONIBILE":"CARICAMENTO…");
+ const eventLabel=eventsReady?Number(state.__cloudEventsCount):(cloudError?"NON DISPONIBILE":"CARICAMENTO…");
  const archiveStatus=cloudLoaded
   ? '<p class="muted" style="margin:12px 0 0;color:#9dff25">Archivio online sincronizzato</p>'
-  : '<p class="muted" style="margin:12px 0 0;color:'+(cloudError?'#ffb4c0':'#b8c8dc')+'">'+(cloudError?'Sincronizzazione non riuscita: '+esc(cloudError):'Attendo il caricamento completo da Supabase…')+'</p>'+
+  : '<p class="muted" style="margin:12px 0 0;color:'+(cloudError?'#ffb4c0':'#b8c8dc')+'">'+(cloudError?'Sincronizzazione non riuscita: '+esc(cloudError):'Caricamento archivio: '+(eventsReady?'tornei pronti':'tornei in attesa')+' · '+(playersReady?'giocatori pronti':'anagrafica in attesa'))+'</p>'+
     (cloudError?'<button class="secondary" data-action="cloud-download" style="margin-top:10px">Riprova sincronizzazione</button>':'');
  return header("Padel Arena Manager","Gestione tornei ed eventi")+
  '<section class="card" style="padding:24px;background:linear-gradient(135deg,#102b48,#0b182a);border-color:#16a8ff">'+
