@@ -2894,9 +2894,9 @@ async function pamCloudSyncAll(){
 
 async function pamCloudSyncEvent(eventId){
  const id=String(eventId||"");
- if(!pamCloudReady||!pamInitialCloudHydrated||pamCloudApplyingSnapshot||!PAM_SESSION||!id)return;
- if(pamUploading){pamPendingEventSyncId=id;return}
- const e=pamFindEventById(id);if(!e||!pamCanManageEvent(e))return;
+ if(!pamCloudReady||!pamInitialCloudHydrated||pamCloudApplyingSnapshot||!PAM_SESSION||!id)return false;
+ if(pamUploading){pamPendingEventSyncId=id;return false}
+ const e=pamFindEventById(id);if(!e||!pamCanManageEvent(e))return false;
  const syncRevision=pamOperationalRevision;
  pamUploading=true;
  try{
@@ -2913,6 +2913,7 @@ async function pamCloudSyncEvent(eventId){
   else pamPendingEventSyncId=String(pamOperationalEventId||id);
   pamEventSyncRetryDelay=1000;
   pamSetConnectionState(true);
+  return true;
  }catch(err){
   console.error("Sincronizzazione evento:",err);
   pamOperationalDirty=true;pamOperationalEventId=id;
@@ -2920,6 +2921,7 @@ async function pamCloudSyncEvent(eventId){
   if(pamEventSyncRetryDelay<=1000)pamToast("Evento salvato sul dispositivo; nuovo tentativo online in corso.","error");
   pamEventSyncRetryDelay=Math.min(30000,pamEventSyncRetryDelay*2);
   pamPendingEventSyncId=id;
+  return false;
  }finally{
   pamUploading=false;
   if(pamPendingEventSyncId){const next=pamPendingEventSyncId,delay=pamEventSyncRetryDelay;pamPendingEventSyncId=null;setTimeout(function(){pamScheduleEventCloudSync(next)},delay)}
@@ -7867,15 +7869,28 @@ function matchesView(e){
  return qualityHtml+'<div class="notice">Ogni risultato viene salvato online e resta disponibile su tutti i dispositivi autorizzati.</div>'+tabs+(html||'<div class="notice">Nessuna partita in questa giornata.</div>');
 }
 
-function saveResult(button){
- const e=currentEvent();const id=button.getAttribute("data-match-id");const card=button.closest("[data-match-card]");const msg=card.querySelector(".match-message");
+async function saveResult(button){
+ const e=currentEvent();const id=button.getAttribute("data-match-id");const card=button.closest("[data-match-card]");const msg=card&&card.querySelector(".match-message");
  try{
-  const m=e.matches.find(function(x){return x.id===id});if(!m)throw new Error("partita non trovata");
+  const m=e&&e.matches&&e.matches.find(function(x){return String(x.id)===String(id)});if(!m)throw new Error("partita non trovata");
   const result=pamReadSetScores(card,e,"match-"+m.id,true);
   m.score1=result.score1;m.score2=result.score2;m.note=card.querySelector("[data-note]").value||"";
   pamSetMatchStarted(e,"match-"+m.id,false,false);
-  save();render();
- }catch(err){msg.className="notice error";msg.textContent="Errore: "+err.message}
+  // Prima conserva il risultato sul dispositivo; poi attende la risposta del cloud.
+  save({operational:true,eventOnly:true,eventId:e.id});
+  render();
+  if(!pamCloudReady||!pamInitialCloudHydrated||!PAM_SESSION){
+   pamToast("Risultato conservato sul dispositivo. Accesso online non disponibile: sincronizzazione da completare.","error");
+   return;
+  }
+  clearTimeout(pamSyncTimer);
+  const synced=await pamCloudSyncEvent(e.id);
+  if(synced===true)pamToast("Risultato salvato e confermato online.","success");
+  else pamToast("Risultato conservato sul dispositivo; sincronizzazione online in attesa o non confermata.","error");
+ }catch(err){
+  if(msg){msg.className="notice error";msg.textContent="Errore: "+err.message}
+  else pamToast("Errore nel salvataggio del risultato: "+err.message,"error");
+ }
 }
 function editResult(id){const e=currentEvent();const m=e.matches.find(function(x){return x.id===id});if(m){m.score1=null;m.score2=null;save();render()}}
 
