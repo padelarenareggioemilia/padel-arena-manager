@@ -3021,12 +3021,18 @@ let pamCloudStableSnapshot={players:0,events:0};
 let pamCloudLastOkAt=0;
 
 async function pamFetchAllRows(table,columns,orderColumn,ascending){
- const pageSize=1000;
+ const pageSize=500;
  let from=0,all=[];
  while(true){
   let q=sb.from(table).select(columns).range(from,from+pageSize-1);
   if(orderColumn)q=q.order(orderColumn,{ascending:ascending!==false});
-  const res=await q;
+  let timer;
+  const timeout=new Promise(function(_,reject){
+   timer=setTimeout(function(){reject(new Error("Timeout Supabase: "+table+" pagina "+(Math.floor(from/pageSize)+1)+" oltre 20 secondi."))},20000);
+  });
+  let res;
+  try{res=await Promise.race([q,timeout])}
+  finally{clearTimeout(timer)}
   if(res.error)throw res.error;
   const rows=res.data||[];
   all=all.concat(rows);
