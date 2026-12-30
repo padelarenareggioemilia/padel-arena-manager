@@ -2703,9 +2703,10 @@ function save(options){
  if(!localResult.ok){
   console.warn("Cache locale non disponibile: i dati completi restano su Supabase.");
  }
- if(!options.localOnly&&pamCloudReady&&pamInitialCloudHydrated&&!pamCloudApplyingSnapshot&&PAM_SESSION){
+ if(!options.localOnly&&!pamCloudApplyingSnapshot&&PAM_SESSION){
+  // Event-only writes are independent of full archive hydration: never block a newly created tournament because the 4k-player download is pending.
   if(options.eventOnly===true&&pamOperationalEventId)pamScheduleEventCloudSync(pamOperationalEventId);
-  else pamScheduleCloudSync();
+  else if(pamCloudReady&&pamInitialCloudHydrated)pamScheduleCloudSync();
  }
 }
 function esc(v){return String(v==null?"":v).replace(/[&<>"]/g,function(m){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[m]})}
@@ -2888,7 +2889,7 @@ async function pamCloudSyncAll(){
 
 async function pamCloudSyncEvent(eventId){
  const id=String(eventId||"");
- if(!pamCloudReady||!pamInitialCloudHydrated||pamCloudApplyingSnapshot||!PAM_SESSION||!id)return false;
+ if(pamCloudApplyingSnapshot||!PAM_SESSION||!id)return false;
  if(pamUploading){pamPendingEventSyncId=id;return false}
  const e=pamFindEventById(id);if(!e||!pamCanManageEvent(e))return false;
  const syncRevision=pamOperationalRevision;
