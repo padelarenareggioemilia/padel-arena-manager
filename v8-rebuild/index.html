@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>Padel Arena Manager · V8 nuova</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#122139;--line:#2b4267;--text:#f8fafc;--muted:#a5b4ca;--accent:#b7ff3c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,sans-serif}
+header{padding:22px max(20px,calc((100vw - 1100px)/2));border-bottom:1px solid var(--line);background:#0b1729}
+header small{color:var(--accent);font-weight:700;letter-spacing:.08em}h1{margin:6px 0;font-size:25px}header p{margin:0;color:var(--muted)}
+main{max-width:1100px;margin:28px auto;padding:0 20px}.notice{padding:16px;border:1px solid #6b5b2b;background:#2a2415;border-radius:12px;margin-bottom:20px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;min-height:130px}.tile h2{font-size:17px;margin:0 0 8px}.tile p{color:var(--muted);margin:0;line-height:1.45}.status{margin-top:24px;color:var(--muted);font-size:13px}code{color:var(--accent)}
+</style>
+</head>
+<body>
+<header><small>RICOSTRUZIONE INDIPENDENTE</small><h1>Padel Arena Manager · V8</h1><p>Una base nuova, modulare e verificabile.</p></header>
+<main>
+<section class="notice"><strong>Ambiente di sviluppo — non operativo.</strong><br>
+Questa versione non è collegata al database reale e non modifica anagrafiche, tornei o risultati. I dati esistenti restano intatti mentre costruiamo e testiamo i moduli.</section>
+<section class="grid" aria-label="Moduli pianificati">
+<article class="tile"><h2>Anagrafiche</h2><p>Archivio giocatori, importazione, ricerca e controllo duplicati.</p></article>
+<article class="tile"><h2>Tornei ed eventi</h2><p>Creazione, iscrizioni, formati e regolamenti personalizzati.</p></article>
+<article class="tile"><h2>Calendario</h2><p>Motore condiviso con controlli su partner, avversari e sovrapposizioni.</p></article>
+<article class="tile"><h2>Risultati e classifiche</h2><p>Risultati, classifiche, gironi e fasi finali.</p></article>
+<article class="tile"><h2>Rodeo</h2><p>Turni, rotazioni, gettoni e classifica individuale.</p></article>
+<article class="tile"><h2>Campionati ed eventi tra circoli</h2><p>Gestione autonoma senza dipendenza dal Campionato AICS.</p></article>
+</section>
+<p class="status">Fondazione <code>V8 rebuild</code> · dati reali non collegati · pubblicazione disabilitata</p>
+</main>
+</body>
+</html>
