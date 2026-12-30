@@ -3219,8 +3219,10 @@ async function pamCloudLoad(initial,forceReplace){
     photoUrl:r.photo_url||((r.data||{}).photoUrl)||""
    });
   });
-  const __normV822=pamNormalizeAndDedupeV822(remotePlayersRaw);
-  const remotePlayers=__normV822.players;
+  // Login/read path must preserve the cloud registry exactly: no automatic name normalization or deduplication.
+  // Historical duplicate cleanup is an explicit admin operation, never part of opening the app.
+  const __normV822={players:remotePlayersRaw,idMap:new Map(remotePlayersRaw.map(function(p){return[String(p.id),String(p.id)]}))};
+  const remotePlayers=remotePlayersRaw;
 
   const remoteEventsRaw=eventRows.map(function(r){
    return Object.assign({},r.data||{},{
