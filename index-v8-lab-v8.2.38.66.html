@@ -3237,7 +3237,7 @@ async function pamCloudLoad(initial,forceReplace){
    });
   });
   const remoteEvents=pamFilterEventsForRole(remoteEventsRaw.map(function(e){return pamReplaceIdsDeepV822(e,__normV822.idMap)}));
-  const secondFemaleV8222=pamIsAdmin()?pamEnsureSecondFemaleV8222(remotePlayers,remoteEvents):{restored:false,event:null,repaired:false};
+  const secondFemaleV8222={restored:false,event:null,repaired:false}; // V8.2.38.67: nessun ripristino/scrittura automatica tornei durante il login; evita upsert pesanti e timeout.
 
   if(pamCloudStableSnapshot.players>0 && remotePlayers.length===0)
    throw new Error("Snapshot giocatori vuoto rifiutato.");
