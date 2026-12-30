@@ -47,6 +47,23 @@ textarea{min-height:80px;resize:vertical}.primary{margin-top:16px;background:var
 </form>
 </section>
 <section class="form-panel"><h2>Bozze create</h2><div id="tournament-list"></div></section>
+<section class="form-panel">
+<h2>Partecipanti e iscrizioni</h2>
+<p class="status">Aggiungi i giocatori alla bozza selezionata. Per ora i dati sono salvati solo in questo browser.</p>
+<div class="field"><label for="p-tournament">Torneo</label><select id="p-tournament"></select></div>
+<form id="participant-form" style="margin-top:14px">
+<div class="form-grid">
+<div class="field"><label for="p-name">Nome e cognome</label><input id="p-name" required placeholder="Nome Cognome"></div>
+<div class="field"><label for="p-gender">Genere</label><select id="p-gender"><option>Uomo</option><option>Donna</option><option>Non specificato</option></select></div>
+<div class="field"><label for="p-role">Tipo iscrizione</label><select id="p-role"><option>Giocatore singolo</option><option>Componente coppia</option><option>Capitano squadra</option></select></div>
+<div class="field"><label for="p-partner">Compagno / squadra</label><input id="p-partner" placeholder="Facoltativo"></div>
+<div class="field"><label for="p-level">Livello</label><input id="p-level" placeholder="Facoltativo"></div>
+</div>
+<button class="primary" type="submit">Aggiungi partecipante</button><p id="participant-feedback" class="feedback" aria-live="polite"></p>
+</form>
+<h3>Elenco iscritti <small id="participant-count"></small></h3>
+<div id="participant-list"></div>
+</section>
 <section class="grid" aria-label="Moduli pianificati">
 <article class="tile"><h2>Anagrafiche</h2><p>Archivio giocatori, importazione, ricerca e controllo duplicati.</p></article>
 <article class="tile"><h2>Tornei ed eventi</h2><p>Creazione, iscrizioni, formati e regolamenti personalizzati.</p></article>
@@ -57,5 +74,5 @@ textarea{min-height:80px;resize:vertical}.primary{margin-top:16px;background:var
 </section>
 <p class="status">Fondazione <code>V8 rebuild</code> · dati reali non collegati · pubblicazione disabilitata</p>
 </main>
-<script type="module" src="./src/modules/tournaments/create.js"></script>\n</body>
+<script type="module" src="./src/modules/tournaments/create.js"></script>\n<script type="module" src="./src/modules/tournaments/participants.js"></script>\n</body>
 </html>
