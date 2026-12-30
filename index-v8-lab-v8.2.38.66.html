@@ -3176,7 +3176,8 @@ async function pamCloudLoad(initial,forceReplace){
  pamCloudApplyingSnapshot=true;
  pamCloudLoadPromise=(async function(){
   const loadRevision=pamOperationalRevision;
-  const explicitOverwrite=forceReplace==="manual";
+  // Initial login must hydrate the archive from Supabase; only later background refreshes respect the dirty-local guard.
+  const explicitOverwrite=initial===true||forceReplace==="manual";
   const canApplySnapshot=function(){
    return explicitOverwrite||(!pamOperationalDirty&&loadRevision===pamOperationalRevision);
   };
