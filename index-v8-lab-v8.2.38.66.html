@@ -3201,7 +3201,7 @@ async function pamCloudLoad(initial,forceReplace){
     const assignedNow=visibleEarlyEvents.filter(function(e){return e&&e.status!=="internal"&&!e.nationalParentId});
     if(assignedNow.length===1){state.currentEventId=assignedNow[0].id;state.view="event";state.tab="matches"}
    }
-   if(!pamIsUserEditing()){pamStableRenderV8212();pamApplyRole()}
+   if(!pamIsUserEditing()){render();pamApplyRole()}
   }
 
   let playerRows;
@@ -3296,7 +3296,7 @@ async function pamCloudLoad(initial,forceReplace){
    }else{
     // Avvio o aggiornamento manuale: un solo repaint, con posizione/focus preservati.
     pamBackgroundDataPendingV8212=false;
-    pamStableRenderV8212();
+    render();
     pamApplyRole();
    }
   }
