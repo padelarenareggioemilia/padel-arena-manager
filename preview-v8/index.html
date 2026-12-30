@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>Padel Arena Manager · V8 nuova</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#122139;--line:#2b4267;--text:#f8fafc;--muted:#a5b4ca;--accent:#b7ff3c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,sans-serif}
+header{padding:22px max(20px,calc((100vw - 1100px)/2));border-bottom:1px solid var(--line);background:#0b1729}
+header small{color:var(--accent);font-weight:700;letter-spacing:.08em}h1{margin:6px 0;font-size:25px}header p{margin:0;color:var(--muted)}
+main{max-width:1100px;margin:28px auto;padding:0 20px}.notice{padding:16px;border:1px solid #6b5b2b;background:#2a2415;border-radius:12px;margin-bottom:20px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;min-height:130px}.tile h2{font-size:17px;margin:0 0 8px}.tile p{color:var(--muted);margin:0;line-height:1.45}.status{margin-top:24px;color:var(--muted);font-size:13px}code{color:var(--accent)}
+
+.form-panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:22px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.field{display:flex;flex-direction:column;gap:6px}.field label{color:var(--muted);font-size:13px}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#091629;color:var(--text);font:inherit}
+textarea{min-height:80px;resize:vertical}.primary{margin-top:16px;background:var(--accent);color:#07111f;border:0;border-radius:9px;padding:12px 18px;font-weight:800;font-size:15px}
+.saved-tournament{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.saved-tournament strong,.saved-tournament small{display:block}.saved-tournament small,.empty{color:var(--muted);margin-top:4px}
+.danger{background:transparent;color:#ffb4a9;border:1px solid #7d3b3b;border-radius:8px;padding:8px 10px}
+#tournament-list{margin-top:12px}.feedback{color:var(--accent);min-height:22px;margin-top:10px}
+</style>
+</head>
+<body>
+<header><small>RICOSTRUZIONE INDIPENDENTE</small><h1>Padel Arena Manager · V8</h1><p>Una base nuova, modulare e verificabile.</p></header>
+<main>
+<section class="notice"><strong>Area di sviluppo della nuova V8.</strong><br>La creazione torneo è attiva in modalità bozza locale: le bozze restano su questo dispositivo e non modificano ancora l'archivio online.</section>
+<section class="form-panel">
+<h2>Nuovo torneo / evento</h2>
+<form id="tournament-form">
+<div class="form-grid">
+<div class="field"><label for="t-name">Nome torneo</label><input id="t-name" required placeholder="Es. Rodeo misto di primavera"></div>
+<div class="field"><label for="t-type">Tipologia</label><select id="t-type"><option value="classic">Torneo tradizionale</option><option value="rodeo">Rodeo</option><option value="americano">Americano / Mexicano</option><option value="pairs">Torneo a coppie</option><option value="league">Campionato</option><option value="custom">Evento personalizzato</option></select></div>
+<div class="field"><label for="t-format">Formula</label><select id="t-format"></select><small id="t-format-help"></small></div>
+<div class="field"><label for="t-category">Categoria</label><select id="t-category"><option>Maschile</option><option>Femminile</option><option>Misto</option><option>Open</option><option>Junior</option><option>Over</option></select></div>
+<div class="field"><label for="t-mode">Iscrizione</label><select id="t-mode"><option>Coppie fisse</option><option>Individuale</option><option>Squadre</option><option>Coppie sorteggiate</option></select></div>
+<div class="field"><label for="t-gender">Vincolo coppie</label><select id="t-gender"><option value="none">Nessun vincolo</option><option value="mixed">Ogni coppia uomo + donna</option><option value="same">Coppie dello stesso genere</option></select></div>
+<div class="field"><label for="t-start">Data inizio</label><input id="t-start" type="date"></div>
+<div class="field"><label for="t-end">Data fine</label><input id="t-end" type="date"></div>
+<div class="field"><label for="t-courts">Numero campi</label><input id="t-courts" type="number" min="1" max="40" value="2"></div>
+<div class="field"><label for="t-notes">Note e regolamento</label><textarea id="t-notes" placeholder="Regole particolari, durata partite, punteggi..."></textarea></div>
+</div>
+<button class="primary" type="submit">Crea bozza torneo</button><p id="create-feedback" class="feedback" aria-live="polite"></p>
+</form>
+</section>
+<section class="form-panel"><h2>Bozze create</h2><div id="tournament-list"></div></section>
+<section class="form-panel">
+<h2>Partecipanti e iscrizioni</h2>
+<p class="status">Aggiungi i giocatori alla bozza selezionata. Per ora i dati sono salvati solo in questo browser.</p>
+<div class="field"><label for="p-tournament">Torneo</label><select id="p-tournament"></select></div>
+<form id="participant-form" style="margin-top:14px">
+<div class="form-grid">
+<div class="field"><label for="p-name">Nome e cognome</label><input id="p-name" required placeholder="Nome Cognome"></div>
+<div class="field"><label for="p-gender">Genere</label><select id="p-gender"><option>Uomo</option><option>Donna</option><option>Non specificato</option></select></div>
+<div class="field"><label for="p-role">Tipo iscrizione</label><select id="p-role"><option>Giocatore singolo</option><option>Componente coppia</option><option>Capitano squadra</option></select></div>
+<div class="field"><label for="p-partner">Compagno / squadra</label><input id="p-partner" placeholder="Facoltativo"></div>
+<div class="field"><label for="p-level">Livello</label><input id="p-level" placeholder="Facoltativo"></div>
+</div>
+<button class="primary" type="submit">Aggiungi partecipante</button><p id="participant-feedback" class="feedback" aria-live="polite"></p>
+</form>
+<h3>Elenco iscritti <small id="participant-count"></small></h3>
+<div id="participant-list"></div>
+</section>
+<section class="grid" aria-label="Moduli pianificati">
+<article class="tile"><h2>Anagrafiche</h2><p>Archivio giocatori, importazione, ricerca e controllo duplicati.</p></article>
+<article class="tile"><h2>Tornei ed eventi</h2><p>Creazione, iscrizioni, formati e regolamenti personalizzati.</p></article>
+<article class="tile"><h2>Calendario</h2><p>Motore condiviso con controlli su partner, avversari e sovrapposizioni.</p></article>
+<article class="tile"><h2>Risultati e classifiche</h2><p>Risultati, classifiche, gironi e fasi finali.</p></article>
+<article class="tile"><h2>Rodeo</h2><p>Turni, rotazioni, gettoni e classifica individuale.</p></article>
+<article class="tile"><h2>Campionati ed eventi tra circoli</h2><p>Gestione autonoma senza dipendenza dal Campionato AICS.</p></article>
+</section>
+<p class="status">Fondazione <code>V8 rebuild</code> · dati reali non collegati · pubblicazione disabilitata</p>
+</main>
+<script type="module" src="./src/modules/tournaments/create.js"></script>\n<script type="module" src="./src/modules/tournaments/participants.js"></script>\n</body>
+</html>
