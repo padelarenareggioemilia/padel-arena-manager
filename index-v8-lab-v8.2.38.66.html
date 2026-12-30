@@ -3260,8 +3260,7 @@ async function pamCloudLoad(initial,forceReplace){
 
   state.players=remotePlayers;
   state.events=remoteEvents;
-  pamReconcileTokensV8232();
-  state.events.forEach(pamRepairEventPlayerIdsFromMatches);
+  // Login hydration is read-only: never reconcile tokens or rewrite match player IDs here.
   state.__playersSource="Supabase completo";
   state.__cloudPlayersCount=remotePlayers.length;
   state.__cloudEventsCount=remoteEvents.length;
