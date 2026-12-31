@@ -3049,28 +3049,24 @@ let pamCloudStableSnapshot={players:0,events:0};
 let pamCloudLastOkAt=0;
 
 async function pamFetchAllRows(table,columns,orderColumn,ascending){
- const pageSize=1000;
- // Recupera il conteggio insieme alla prima pagina, poi scarica le pagine
- // rimanenti in parallelo: su mobile evita una lunga catena di richieste.
- let firstQuery=sb.from(table).select(columns,{count:"exact"}).range(0,pageSize-1);
- if(orderColumn)firstQuery=firstQuery.order(orderColumn,{ascending:ascending!==false});
- const first=await firstQuery;
- if(first.error)throw first.error;
- const all=(first.data||[]).slice();
- const total=Number(first.count);
- if(!Number.isFinite(total))throw new Error("Conteggio archivio non disponibile.");
- if(total>100000)throw new Error("Limite di sicurezza archivio superato.");
- const offsets=[];
- for(let from=pageSize;from<total;from+=pageSize)offsets.push(from);
- const pages=await Promise.all(offsets.map(async function(from){
-  let q=sb.from(table).select(columns).range(from,Math.min(from+pageSize-1,total-1));
+ // Pagine piccole e sequenziali: le colonne JSONB "data" possono essere pesanti.
+ // Evita count:exact e richieste parallele da 1.000 righe che possono superare
+ // lo statement_timeout di Supabase durante l'avvio su mobile.
+ const pageSize=100;
+ const all=[];
+ let from=0;
+ while(true){
+  let q=sb.from(table).select(columns).range(from,from+pageSize-1);
   if(orderColumn)q=q.order(orderColumn,{ascending:ascending!==false});
+  q=q.order("id",{ascending:true});
   const res=await q;
   if(res.error)throw res.error;
-  return res.data||[];
- }));
- pages.forEach(function(rows){all.push.apply(all,rows)});
- if(all.length!==total)throw new Error("Archivio incompleto: ricevuti "+all.length+" record su "+total+".");
+  const rows=res.data||[];
+  all.push.apply(all,rows);
+  if(all.length>100000)throw new Error("Limite di sicurezza archivio superato.");
+  if(rows.length<pageSize)break;
+  from+=pageSize;
+ }
  return all;
 }
 
