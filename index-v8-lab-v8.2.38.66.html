@@ -5024,7 +5024,9 @@ function pamExportPdfV82(){
   if(mode==="groups"&&pairs.length/groupCount<2)throw new Error("Ogni girone deve contenere almeno due coppie.");
   const groups=Array.from({length:groupCount},()=>[]);
   const seeded=pairs.filter(p=>seedSet.has(String(p.id))),others=pairs.filter(p=>!seedSet.has(String(p.id)));
-  seeded.forEach((p,i)=>groups[i%groupCount].push(p));
+  if(mode==="groups"&&seeded.length>groupCount)throw new Error("Hai selezionato "+seeded.length+" teste di serie ma soltanto "+groupCount+" gironi. Per tenerle separate, aumenta i gironi oppure seleziona al massimo una testa di serie per girone.");
+  // Distribuzione guidata: ogni testa di serie occupa un girone diverso.
+  seeded.forEach((p,i)=>groups[i].push(p));
   others.forEach(p=>{let target=0;for(let i=1;i<groups.length;i++)if(groups[i].length<groups[target].length)target=i;if(groups[target].length>=per)throw new Error("Capienza gironi insufficiente.");groups[target].push(p)});
   const labels=mode==="champions"?["LEAGUE"]:groups.map((_,i)=>String.fromCharCode(65+i));
   const nextPairs=[];
@@ -8538,7 +8540,7 @@ function pamFixedFinalsConfigView(e){
    '<div class="field"><label>Coppie qualificate</label><select id="pamFinalQualifiedCount">'+
     '<option value="all" '+(cfg.count==="all"?"selected":"")+'>TUTTE LE COPPIE</option>'+
     countOptions.map(function(n){return'<option value="'+n+'" '+(String(cfg.count)===String(n)?"selected":"")+'>'+n+' COPPIE</option>'}).join("")+
-   '</select></div>'+
+   '</select><div class="muted">Indicazione: 4 qualificate generano le semifinali; 8 generano i quarti; 16 generano gli ottavi. Puoi scegliere anche numeri intermedi: il tabellone inserisce le preliminari necessarie.</div></div>'+
    '<div class="field"><label>Modalità fasi finali</label><select id="pamFinalMode">'+
     '<option value="classic" '+(cfg.mode==="classic"?"selected":"")+'>CLASSICHE</option>'+
     '<option value="gold_silver" '+(cfg.mode==="gold_silver"?"selected":"")+'>GOLD E SILVER</option>'+
