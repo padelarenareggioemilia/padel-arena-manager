@@ -1940,55 +1940,72 @@ function pamRestrictCollaboratorUI(){
   if(forbidden.some(w=>w==="elimina"?(t==="elimina"||t.startsWith("elimina ")):t.includes(w)))el.style.display="none";
  });
 }
+let pamStartupPhase="Preparazione";
+let pamStartupBusy=false;
+function pamStartupScreen(phase,detail){
+ pamStartupPhase=phase;
+ const root=document.getElementById("root");
+ if(!root)return;
+ root.innerHTML='<section style="max-width:680px;margin:10vh auto;padding:24px;border:1px solid #2b4267;border-radius:20px;background:#122139;color:#f8fafc;font-family:system-ui;text-align:center"><div style="font-size:13px;color:#b7ff3c;font-weight:900;letter-spacing:.08em">PADEL ARENA MANAGER · V8</div><h2 style="margin:18px 0 8px">Avvio archivio operativo</h2><p id="pamStartupPhase" style="font-weight:800;font-size:17px"></p><p id="pamStartupDetail" style="color:#a5b4ca;line-height:1.5"></p><div style="height:5px;background:#203754;border-radius:9px;overflow:hidden;margin-top:22px"><div style="height:100%;width:65%;background:#b7ff3c;animation:pamStartupPulse 1.4s ease-in-out infinite alternate"></div></div><style>@keyframes pamStartupPulse{from{transform:translateX(-70%)}to{transform:translateX(120%)}}</style></section>';
+ const p=document.getElementById("pamStartupPhase"),d=document.getElementById("pamStartupDetail");
+ if(p)p.textContent=phase;if(d)d.textContent=detail||"Attendere: nessuna modifica viene scritta nell'archivio online durante l'avvio.";
+}
+function pamStartupError(phase,error){
+ pamStartupBusy=false;
+ const root=document.getElementById("root");if(!root)return;
+ const msg=String(error&&error.message||error||"Errore sconosciuto");
+ root.innerHTML='<section style="max-width:720px;margin:7vh auto;padding:24px;border:1px solid #ef4444;border-radius:20px;background:#351316;color:#fff;font-family:system-ui"><div style="font-weight:900;color:#fca5a5">AVVIO INTERROTTO · DIAGNOSTICA V8</div><h2>Non è stato caricato l’archivio completo</h2><p id="pamStartupFailedPhase"></p><pre id="pamStartupFailedMessage" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#220d10;padding:14px;border-radius:10px"></pre><p>La Home operativa resta chiusa per evitare di lavorare su dati incompleti o su una copia locale non aggiornata.</p><button id="pamStartupRetry" style="width:100%;padding:14px;border:0;border-radius:12px;background:#b7ff3c;color:#07111f;font-weight:900">RIPROVA AVVIO</button><p style="font-size:12px;color:#fecaca">Build: '+String(window.PAM_BUILD_ID||"non disponibile")+' · '+String(location.pathname)+'</p></section>';
+ document.getElementById("pamStartupFailedPhase").textContent="Fase: "+phase;
+ document.getElementById("pamStartupFailedMessage").textContent=msg;
+ document.getElementById("pamStartupRetry").onclick=function(){pamStartSession(PAM_SESSION)};
+}
+function pamStartupTimeout(promise,label,ms){
+ let timer;
+ return Promise.race([promise,new Promise(function(_,reject){timer=setTimeout(function(){reject(new Error("Timeout ("+ms/1000+" s): "+label))},ms)})]).finally(function(){clearTimeout(timer)});
+}
 async function pamStartSession(session){
+ if(pamStartupBusy)return;
+ pamStartupBusy=true;
  PAM_SESSION=session;
  pamCloudReady=false;
  pamInitialCloudHydrated=false;
  pamCloudApplyingSnapshot=false;
  try{
-  PAM_PROFILE=await pamGetProfile(session.user);
-  await pamLoadTournamentAccess();
-  if(pamIsPlayer()){
-   location.replace("player-portal.html");
-   return;
-  }
+  pamStartupScreen("1/5 · Verifica versione GitHub","Build "+String(window.PAM_BUILD_ID||"sconosciuta")+" · "+location.pathname);
+  if(!window.PAM_BUILD_ID||!window.PAM_BUILD_FILE)throw new Error("Identificativo build GitHub mancante.");
+  pamStartupScreen("2/5 · Verifica Supabase","Libreria Supabase: "+(window.supabase?"caricata":"non disponibile"));
+  if(!window.supabase||!sb)throw new Error("Libreria Supabase non disponibile.");
+  pamStartupScreen("3/5 · Verifica account e connessione","Verifica sessione, profilo e autorizzazioni.");
+  PAM_PROFILE=await pamStartupTimeout(pamGetProfile(session.user),"lettura profilo",20000);
+  await pamStartupTimeout(pamLoadTournamentAccess(),"lettura autorizzazioni",20000);
+  if(pamIsPlayer()){pamStartupBusy=false;location.replace("player-portal.html");return}
   if(pamIsFree()){
+   pamStartupBusy=false;
    document.getElementById("pamLoginOverlay")?.remove();
    pamRenderPublicHome();
    pamToast("Accesso Free: puoi consultare soltanto le informazioni pubbliche.","success");
    return;
   }
+  pamStartupScreen("4/5 · Download archivio Supabase","Scaricamento completo di tornei e anagrafica giocatori. Nessuna copia locale sostitutiva.");
+  const snapshot=await pamStartupTimeout(pamCloudLoad(true,"startup"),"download archivio completo",90000);
+  if(!pamInitialCloudHydrated||!pamCloudReady)throw new Error("Idratazione archivio non confermata.");
+  if(!snapshot||!Number.isFinite(snapshot.players)||!Number.isFinite(snapshot.events))throw new Error("Controllo integrità archivio non superato.");
+  pamStartupScreen("5/5 · Controllo integrità","Giocatori: "+snapshot.players+" · Tornei: "+snapshot.events);
+  if(!Array.isArray(state.players)||!Array.isArray(state.events)||state.players.length!==snapshot.players||state.events.length!==snapshot.events)throw new Error("Conteggi locali diversi dallo snapshot remoto.");
+  if(state.__cloudPlayersCount!==snapshot.players||state.__cloudEventsCount!==snapshot.events)throw new Error("Conteggi archivio non coerenti.");
   document.getElementById("pamLoginOverlay")?.remove();
-
-  // Entra subito nell'area riservata usando la copia locale già disponibile.
-  // Il download Supabase prosegue in background senza lasciare l'utente
-  // bloccato per diversi secondi nella Home visitatore.
   if(state.view==="public"||!state.view)state.view="home";
   document.body.classList.remove("pam-public-mode");
   render();
   pamApplyRole();
-  pamToast("Accesso effettuato. Aggiornamento dati online in corso…","success");
-
-  pamCloudLoad(true,"manual").then(async function(){
-   /* V8.2 LAB: import Eden automatico disattivato per proteggere le anagrafiche. */
-pamSubscribeRealtime();
-   if(!pamOpenSharedTournamentFromUrl())pamOpenAssignedCollaboratorEventV823833();
-   pamToast("Dati online aggiornati","success");
-   setTimeout(pamRefreshSyncPanel,100);
-  }).catch(function(err){
-   console.error("Caricamento archivio Supabase V8:",err);
-   const msg=String((err&&err.message)||err||"Errore sconosciuto");
-   const isQuota=/quota|rate limit|too many requests/i.test(msg);
-   state.__cloudLoadError=msg;
-   if(!isQuota)pamSetConnectionState(false);
-   if(state.view==="home"&&!pamIsUserEditing())pamStableRenderV8212();
-   pamToast("Archivio online non caricato: "+msg,"error");
-  });
+  pamSubscribeRealtime();
+  if(!pamOpenSharedTournamentFromUrl())pamOpenAssignedCollaboratorEventV823833();
+  pamStartupBusy=false;
+  pamToast("Archivio online caricato: "+snapshot.players+" giocatori · "+snapshot.events+" tornei","success");
+  setTimeout(pamRefreshSyncPanel,100);
  }catch(err){
-  console.error(err);
-  // Non restare in modalità visitatore se l'autenticazione è riuscita.
-  // Mostra l'errore account senza cancellare automaticamente la sessione.
-  pamRenderLogin("Configurazione account incompleta: "+err.message);
+  console.error("Diagnostica avvio V8 · "+pamStartupPhase,err);
+  pamStartupError(pamStartupPhase,err);
  }
 }
 
@@ -2129,26 +2146,19 @@ document.addEventListener('click',function(ev){
 async function pamBootAuth(){
  const wantsLogin=new URLSearchParams(location.search).get("login")==="1";
  try{
-  const {data,error}=await sb.auth.getSession();
-  if(error)throw error;
-  if(data&&data.session){
-   await pamStartSession(data.session);
-  }else if(wantsLogin){
-   // Mantiene la schermata di accesso richiesta: non rimpiazzarla con la home pubblica.
-   pamRenderLogin();
-  }else{
-   pamRenderPublicHome();
-  }
+  pamStartupScreen("1/5 · Avvio da GitHub Pages","Build "+String(window.PAM_BUILD_ID||"sconosciuta")+" · verifica sessione Supabase.");
+  const result=await pamStartupTimeout(sb.auth.getSession(),"lettura sessione",20000);
+  if(result.error)throw result.error;
+  if(result.data&&result.data.session)await pamStartSession(result.data.session);
+  else if(wantsLogin){pamStartupBusy=false;pamRenderLogin()}
+  else{pamStartupBusy=false;pamRenderPublicHome()}
  }catch(err){
   console.error("Avvio Supabase V8:",err);
-  if(wantsLogin)pamRenderLogin("Connessione all'archivio non disponibile. Riprova tra poco.");
+  if(wantsLogin)pamRenderLogin("Connessione all'archivio non disponibile: "+String(err.message||err));
   else pamRenderPublicHome();
  }
  sb.auth.onAuthStateChange(function(event,session){
-  if(event==="SIGNED_OUT"&&!session){
-   if(wantsLogin)pamRenderLogin();
-   else pamRenderPublicHome();
-  }
+  if(event==="SIGNED_OUT"&&!session){pamStartupBusy=false;if(wantsLogin)pamRenderLogin();else pamRenderPublicHome()}
  });
 }
 
@@ -3198,138 +3208,46 @@ async function pamUpsertSecondFemaleV8222(e){
 
 async function pamCloudLoad(initial,forceReplace){
  if(pamCloudLoadPromise)return pamCloudLoadPromise;
-
  pamCloudApplyingSnapshot=true;
  pamCloudLoadPromise=(async function(){
   const loadRevision=pamOperationalRevision;
-  const explicitOverwrite=forceReplace==="manual";
-  const canApplySnapshot=function(){
-   return explicitOverwrite||(!pamOperationalDirty&&loadRevision===pamOperationalRevision);
-  };
-  // Carica prima i tornei: l'anagrafica è molto più grande e non deve
-  // impedire né ritardare la visualizzazione delle competizioni assegnate.
-  const eventRows=await pamFetchAllRows("tournaments","id,name,event_date,club,category,competition_type,logo_url,share_token,status,data,updated_at","event_date",false);
-  const earlyEvents=eventRows.map(function(r){
-   return Object.assign({},r.data||{},{
-    id:r.id,name:r.name,event_date:r.event_date,
-    date:r.event_date||((r.data||{}).date)||"",
-    club:r.club||((r.data||{}).club)||"",
-    category:r.category||((r.data||{}).category)||"",
-    competitionType:r.competition_type||((r.data||{}).competitionType)||"",
-    logoUrl:r.logo_url||((r.data||{}).logoUrl)||"",
-    shareToken:r.share_token,status:r.status
-   });
-  });
-  const visibleEarlyEvents=pamFilterEventsForRole(earlyEvents);
-  if(canApplySnapshot()){
-   state.events=visibleEarlyEvents;state.__cloudEventsCount=visibleEarlyEvents.length;
-   if(pamIsCollaborator()){
-    const assignedNow=visibleEarlyEvents.filter(function(e){return e&&e.status!=="internal"&&!e.nationalParentId});
-    if(assignedNow.length===1){state.currentEventId=assignedNow[0].id;state.view="event";state.tab="matches"}
-   }
-   if(!pamIsUserEditing()){pamStableRenderV8212();pamApplyRole()}
-  }
-
-  let playerRows;
-  try{
-   playerRows=await pamFetchAllRows("players","id,data,photo_url,updated_at","updated_at",true);
-  }catch(playerLoadError){
-   console.warn("Anagrafica online lenta; mantengo la copia locale mentre i tornei restano aggiornati.",playerLoadError);
-   playerRows=(state.players||[]).map(function(p){return{id:p.id,data:p,photo_url:p.photoUrl||"",updated_at:null}});
-   pamToast("Torneo assegnato disponibile. L'anagrafica giocatori usa temporaneamente la copia sul dispositivo.","success");
-  }
-
-  const remotePlayersRaw=playerRows.map(function(r){
-   return Object.assign({},r.data||{},{
-    id:r.id,
-    photoUrl:r.photo_url||((r.data||{}).photoUrl)||""
-   });
-  });
-  // Login/read path must preserve the cloud registry exactly: no automatic name normalization or deduplication.
-  // Historical duplicate cleanup is an explicit admin operation, never part of opening the app.
-  const __normV822={players:remotePlayersRaw,idMap:new Map(remotePlayersRaw.map(function(p){return[String(p.id),String(p.id)]}))};
-  const remotePlayers=remotePlayersRaw;
-
-  const remoteEventsRaw=eventRows.map(function(r){
-   return Object.assign({},r.data||{},{
-    id:r.id,
-    name:r.name,
-    event_date:r.event_date,
-    date:r.event_date||((r.data||{}).date)||"",
-    club:r.club||((r.data||{}).club)||"",
-    category:r.category||((r.data||{}).category)||"",
-    competitionType:r.competition_type||((r.data||{}).competitionType)||"",
-    logoUrl:r.logo_url||((r.data||{}).logoUrl)||"",
-    shareToken:r.share_token,
-    status:r.status
-   });
-  });
-  const remoteEvents=pamFilterEventsForRole(remoteEventsRaw.map(function(e){return pamReplaceIdsDeepV822(e,__normV822.idMap)}));
-  const secondFemaleV8222={restored:false,event:null,repaired:false}; // V8.2.38.67: nessun ripristino/scrittura automatica tornei durante il login; evita upsert pesanti e timeout.
-
-  if(pamCloudStableSnapshot.players>0 && remotePlayers.length===0)
-   throw new Error("Snapshot giocatori vuoto rifiutato.");
-  if(pamCloudStableSnapshot.events>0 && remoteEvents.length===0)
-   throw new Error("Snapshot tornei vuoto rifiutato.");
-
-  // Una rigenerazione o un timer avviati mentre il download era in corso
-  // hanno sempre precedenza sullo snapshot remoto iniziato prima.
+  const explicitOverwrite=forceReplace==="manual"||forceReplace==="startup";
+  const canApplySnapshot=function(){return explicitOverwrite||(!pamOperationalDirty&&loadRevision===pamOperationalRevision)};
+  const results=await Promise.all([
+   pamFetchAllRows("tournaments","id,name,event_date,club,category,competition_type,logo_url,share_token,status,data,updated_at","event_date",false),
+   pamFetchAllRows("players","id,data,photo_url,updated_at","updated_at",true)
+  ]);
+  const eventRows=results[0],playerRows=results[1];
+  const remotePlayers=playerRows.map(function(r){return Object.assign({},r.data||{},{id:r.id,photoUrl:r.photo_url||((r.data||{}).photoUrl)||""})});
+  const remoteEventsRaw=eventRows.map(function(r){return Object.assign({},r.data||{},{id:r.id,name:r.name,event_date:r.event_date,date:r.event_date||((r.data||{}).date)||"",club:r.club||((r.data||{}).club)||"",category:r.category||((r.data||{}).category)||"",competitionType:r.competition_type||((r.data||{}).competitionType)||"",logoUrl:r.logo_url||((r.data||{}).logoUrl)||"",shareToken:r.share_token,status:r.status})});
+  const idMap=new Map(remotePlayers.map(function(p){return[String(p.id),String(p.id)]}));
+  const remoteEvents=pamFilterEventsForRole(remoteEventsRaw.map(function(e){return pamReplaceIdsDeepV822(e,{players:remotePlayers,idMap:idMap})}));
+  if(pamCloudStableSnapshot.players>0&&remotePlayers.length===0)throw new Error("Snapshot giocatori vuoto rifiutato.");
+  if(pamCloudStableSnapshot.events>0&&remoteEvents.length===0)throw new Error("Snapshot tornei vuoto rifiutato.");
   if(!canApplySnapshot()){
-   pamCloudStableSnapshot={players:remotePlayers.length,events:remoteEvents.length};
-   pamCloudLastOkAt=Date.now();pamCloudReady=true;pamSyncLabel(true,"cloud");
-   if(pamOperationalDirty&&pamOperationalEventId)pamScheduleEventCloudSync(pamOperationalEventId);
+   if(forceReplace==="startup")throw new Error("Archivio non applicato: sono state rilevate modifiche locali durante il caricamento.");
    return Object.assign({},pamCloudStableSnapshot,{skipped:true});
   }
-
+  // Applicazione atomica: nessun render e nessuna sostituzione parziale prima del completamento di entrambe le tabelle.
   state.players=remotePlayers;
   state.events=remoteEvents;
-  // V8.2.38.67: login is a read-only hydration path.
-  // Never run global duplicate reconciliation or tournament repair here:
-  // both scan/mutate the full registry and can stall the UI on mobile.
-  // Token reconciliation and event repair must be explicit, bounded admin actions.
   state.__playersSource="Supabase completo";
   state.__cloudPlayersCount=remotePlayers.length;
   state.__cloudEventsCount=remoteEvents.length;
-
+  if(state.currentEventId&&!state.events.some(function(e){return String(e.id)===String(state.currentEventId)}))state.currentEventId=null;
   pamCloudStableSnapshot={players:remotePlayers.length,events:remoteEvents.length};
   pamCloudLastOkAt=Date.now();
   pamCloudReady=true;
   pamInitialCloudHydrated=true;
   pamSyncLabel(true,"cloud");
-  
-  if(secondFemaleV8222.restored&&PAM_SESSION&&pamIsAdmin()){
-   setTimeout(function(){
-    pamUpsertSecondFemaleV8222(secondFemaleV8222.event).then(function(){
-      pamSetConnectionState(true);
-
-    }).catch(function(err){
-      console.error("Ripristino 2ª tappa femminile:",err);
-
-    });
-   },300);
-  }
-
-  if(state.currentEventId&&!state.events.some(function(e){return String(e.id)===String(state.currentEventId)}))
-   state.currentEventId=null;
-
   if(typeof saveState==="function")saveState();
-
-  if(!pamIsUserEditing()){
-   if(forceReplace===true && initial!==true){
-    // Realtime e polling aggiornano i dati ma NON ricostruiscono la pagina visibile.
-    pamMarkBackgroundSyncV8212();
-    pamApplyRole();
-   }else{
-    // Avvio o aggiornamento manuale: un solo repaint, con posizione/focus preservati.
-    pamBackgroundDataPendingV8212=false;
-    pamStableRenderV8212();
-    pamApplyRole();
-   }
+  if(forceReplace!=="startup"&&!pamIsUserEditing()){
+   if(forceReplace===true&&initial!==true){pamMarkBackgroundSyncV8212();pamApplyRole()}
+   else{pamBackgroundDataPendingV8212=false;pamStableRenderV8212();pamApplyRole()}
   }
   setTimeout(pamRefreshSyncPanel,50);
   return pamCloudStableSnapshot;
  })();
-
  try{return await pamCloudLoadPromise}
  finally{pamCloudApplyingSnapshot=false;pamCloudLoadPromise=null}
 }
@@ -9898,8 +9816,8 @@ render=function(){
 };
 
 const PAM_FORCE_PUBLIC_V823833=new URLSearchParams(location.search).get("public")==="1";
-if(new URLSearchParams(location.search).get("login")==="1"&&!PAM_FORCE_PUBLIC_V823833)pamRenderLogin();
-else pamRenderPublicHome();
+if(PAM_FORCE_PUBLIC_V823833)pamRenderPublicHome();
+else pamStartupScreen("Preparazione avvio","Caricamento della versione e verifica della sessione…");
 
 if("serviceWorker" in navigator){
  window.addEventListener("load",function(){
@@ -9917,7 +9835,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   Promise.resolve(pamBootAuth()).catch(function(err){console.error("Avvio autenticazione:",err)})
    .finally(function(){pamBootCompletedV8217=true});
  },0);
- setTimeout(function(){pamBootCompletedV8217=true},6000);
+ setTimeout(function(){if(!pamStartupBusy)pamBootCompletedV8217=true},6000);
 });
 
 
