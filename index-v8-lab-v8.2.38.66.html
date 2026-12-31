@@ -8438,6 +8438,7 @@ function pamGenerateFixedFinals(e){
  const source=nationalRule?"groups":document.getElementById("pamFinalRankingSource").value;
  const countValue=nationalRule?"national_rule":document.getElementById("pamFinalQualifiedCount").value;
  const mode=nationalRule?"gold_silver":document.getElementById("pamFinalMode").value;
+ const avoidSameGroup=nationalRule?true:document.getElementById("pamFinalAvoidSameGroup").value!=="no";
  if(nationalRule&&(e.matches||[]).some(function(match){return match.score1===null||match.score2===null}))throw new Error("Completa tutti i risultati dei gironi prima di generare Gold e Silver.");
  const ranking=pamFixedRanking(e,source);
  let count=countValue==="all"||countValue==="national_rule"?ranking.length:Number(countValue);
@@ -8458,14 +8459,14 @@ function pamGenerateFixedFinals(e){
  const oldFormulaVersion=Number(e.fixedFinalsAdvanced&&e.fixedFinalsAdvanced.config&&e.fixedFinalsAdvanced.config.nationalFormulaVersion||0);
  e.finalsOption=mode;
  e.fixedFinalsAdvanced={
-  config:{source:source,count:countValue,mode:mode,nationalRule:nationalRule,nationalFormulaVersion:nationalRule?2:0},
+  config:{source:source,count:countValue,mode:mode,avoidSameGroup:avoidSameGroup,nationalRule:nationalRule,nationalFormulaVersion:nationalRule?2:0},
   ranking:selected.map(function(r){return r.id}),
   brackets:{}
  };
  if(nationalRule)e.fixedFinalsAdvanced.brackets=pamBuildNationalFinalBrackets(e,pamCompatibleNationalFinalResults(e,old,oldFormulaVersion));
  else{
   const tiers=pamTierSplit(selected,mode);
-  tiers.forEach(function(tier){tier.entrants=pamNationalArrangeEntrants(e,tier.entrants)});
+  if(avoidSameGroup)tiers.forEach(function(tier){tier.entrants=pamNationalArrangeEntrants(e,tier.entrants)});
   tiers.forEach(function(tier){
    const oldResults=old[tier.key]||{};
    e.fixedFinalsAdvanced.brackets[tier.key]=pamBuildTierBracket(tier,oldResults);
@@ -8489,7 +8490,7 @@ function pamRefreshFixedFinals(e){
   e.fixedFinalsAdvanced.brackets=pamBuildNationalFinalBrackets(e,pamCompatibleNationalFinalResults(e,old,oldFormulaVersion));
  }else{
   const tiers=pamTierSplit(selected,cfg.mode);
-  tiers.forEach(function(tier){tier.entrants=pamNationalArrangeEntrants(e,tier.entrants)});
+  if(cfg.avoidSameGroup!==false)tiers.forEach(function(tier){tier.entrants=pamNationalArrangeEntrants(e,tier.entrants)});
   e.fixedFinalsAdvanced.brackets={};
   tiers.forEach(function(tier){
    e.fixedFinalsAdvanced.brackets[tier.key]=pamBuildTierBracket(
@@ -8554,6 +8555,10 @@ function pamFixedFinalsConfigView(e){
     '<option value="general" '+(cfg.source==="general"?"selected":"")+'>CLASSIFICA GENERALE</option>'+
     '<option value="groups" '+(cfg.source==="groups"?"selected":"")+'>CLASSIFICA DIVISA PER GIRONI</option>'+
    '</select></div>'+
+   '<div class="field"><label>Gestione incroci tra coppie dello stesso girone</label><select id="pamFinalAvoidSameGroup">'+
+    '<option value="yes" '+(cfg.avoidSameGroup!==false?"selected":"")+'>EVITA, quando possibile</option>'+
+    '<option value="no" '+(cfg.avoidSameGroup===false?"selected":"")+'>CONSENTI, anche nello stesso girone</option>'+
+   '</select><div class="muted">Questa scelta riguarda gli incroci del tabellone finale, non la classifica di qualificazione.</div></div>'+
    '<div class="field"><label>Coppie qualificate</label><select id="pamFinalQualifiedCount">'+
     '<option value="all" '+(cfg.count==="all"?"selected":"")+'>TUTTE LE COPPIE</option>'+
     countOptions.map(function(n){return'<option value="'+n+'" '+(String(cfg.count)===String(n)?"selected":"")+'>'+n+' COPPIE</option>'}).join("")+
