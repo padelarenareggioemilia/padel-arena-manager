@@ -3221,7 +3221,7 @@ async function pamCloudLoad(initial,forceReplace){
   const remotePlayers=playerRows.map(function(r){return Object.assign({},r.data||{},{id:r.id,photoUrl:r.photo_url||((r.data||{}).photoUrl)||""})});
   const remoteEventsRaw=eventRows.map(function(r){return Object.assign({},r.data||{},{id:r.id,name:r.name,event_date:r.event_date,date:r.event_date||((r.data||{}).date)||"",club:r.club||((r.data||{}).club)||"",category:r.category||((r.data||{}).category)||"",competitionType:r.competition_type||((r.data||{}).competitionType)||"",logoUrl:r.logo_url||((r.data||{}).logoUrl)||"",shareToken:r.share_token,status:r.status})});
   const idMap=new Map(remotePlayers.map(function(p){return[String(p.id),String(p.id)]}));
-  const remoteEvents=pamFilterEventsForRole(remoteEventsRaw.map(function(e){return pamReplaceIdsDeepV822(e,{players:remotePlayers,idMap:idMap})}));
+  const remoteEvents=pamFilterEventsForRole(remoteEventsRaw.map(function(e){return pamReplaceIdsDeepV822(e,idMap)}));
   if(pamCloudStableSnapshot.players>0&&remotePlayers.length===0)throw new Error("Snapshot giocatori vuoto rifiutato.");
   if(pamCloudStableSnapshot.events>0&&remoteEvents.length===0)throw new Error("Snapshot tornei vuoto rifiutato.");
   if(!canApplySnapshot()){
