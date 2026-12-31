@@ -5013,7 +5013,7 @@ function pamExportPdfV82(){
   if(!pamCanManageEvent(e))throw new Error("Non hai i permessi per modificare questo torneo.");
   const pairs=(e.pairs||[]).slice();if(pairs.length<2)throw new Error("Servono almeno due coppie già create.");
   const played=(e.matches||[]).some(m=>m.score1!==null&&m.score1!==undefined&&m.score2!==null&&m.score2!==undefined);
-  const finalPlayed=Object.values((e.fixedFinalsAdvanced&&e.fixedFinalsAdvanced.brackets)||{}).some(b=>Object.values(b.results||{}).some(x=>x&&x.a!==null&&x.b!==null));
+  const finalPlayed=Object.values((e.fixedFinalsAdvanced&&e.fixedFinalsAdvanced.brackets)||{}).some(b=>Object.values(b.results||{}).some(x=>x&&x.a!==null&&x.b!==null))||!!(e.fixedFinals&&e.fixedFinals.final&&(e.fixedFinals.final.score1!==null||e.fixedFinals.final.score2!==null))||!!(e.fixedFinals&&Array.isArray(e.fixedFinals.semifinals)&&e.fixedFinals.semifinals.some(m=>m&&(m.score1!==null||m.score2!==null)));
   if(played||finalPlayed)throw new Error("Ci sono risultati già registrati. Per proteggerli, questa fase non può essere rigenerata.");
   const mode=overlay.querySelector("#pamFlexModeV1").value;
   const seeds=Array.from(overlay.querySelectorAll("[data-flex-seed-v1]:checked")).map(x=>String(x.getAttribute("data-flex-seed-v1")));
