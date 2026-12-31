@@ -8352,21 +8352,46 @@ function pamNationalArrangeEntrants(e,entrants){
  if(!Number.isInteger(half)||half<1)return ids;
  const left=ids.slice(segmentStart,segmentStart+half);
  const right=ids.slice(segmentStart+half,segmentStart+segmentLength);
- const groupById={};(e.pairs||[]).forEach(function(pair){groupById[String(pair.id)]=String(pair.group||"")});
- let best=right.slice(),bestConflicts=Infinity,bestShift=Infinity;
- function visit(prefix,remaining){
-  if(!remaining.length){
-   let conflicts=0,shift=0;
-   prefix.forEach(function(id,index){
-    if(groupById[String(left[index])]&&groupById[String(left[index])]===groupById[String(id)])conflicts++;
-    shift+=Math.abs(right.indexOf(id)-index);
-   });
-   if(conflicts<bestConflicts||(conflicts===bestConflicts&&shift<bestShift)){best=prefix.slice();bestConflicts=conflicts;bestShift=shift}
-   return;
-  }
-  remaining.forEach(function(id,index){visit(prefix.concat(id),remaining.slice(0,index).concat(remaining.slice(index+1)))})
+ const groupById={};
+ (e.pairs||[]).forEach(function(pair){groupById[String(pair.id)]=String(pair.group||"")});
+ function cost(order){
+  let conflicts=0,shift=0;
+  order.forEach(function(id,index){
+   const a=groupById[String(left[index])]||"",b=groupById[String(id)]||"";
+   if(a&&a===b)conflicts++;
+   shift+=Math.abs(right.indexOf(id)-index);
+  });
+  return{conflicts:conflicts,shift:shift};
  }
- visit([],right);
+ // Ordinamento greedy: evita prima le rivincite dello stesso girone,
+ // poi mantiene gli ingressi il più vicino possibile all'ordine di classifica.
+ const remaining=right.slice(),best=[];
+ left.forEach(function(id,index){
+  let chosen=0,chosenCost=Infinity;
+  remaining.forEach(function(candidate,pos){
+   const same=groupById[String(left[index])]&&groupById[String(left[index])]===groupById[String(candidate)]?100000:0;
+   const value=same+Math.abs(right.indexOf(candidate)-index);
+   if(value<chosenCost){chosenCost=value;chosen=pos}
+  });
+  best.push(remaining.splice(chosen,1)[0]);
+ });
+ // Piccolo miglioramento locale: prova scambi, senza esplorare n! permutazioni.
+ let improved=true,passes=0;
+ while(improved&&passes<Math.max(1,half)){
+  improved=false;passes++;
+  let current=cost(best);
+  for(let i=0;i<best.length;i++){
+   for(let j=i+1;j<best.length;j++){
+    const tmp=best[i];best[i]=best[j];best[j]=tmp;
+    const next=cost(best);
+    if(next.conflicts<current.conflicts||(next.conflicts===current.conflicts&&next.shift<current.shift)){
+     current=next;improved=true;
+    }else{
+     const back=best[i];best[i]=best[j];best[j]=back;
+    }
+   }
+  }
+ }
  const arranged=ids.slice();
  // pamSeedPairings abbina il lato sinistro con il lato destro in ordine inverso.
  best.slice().reverse().forEach(function(id,index){arranged[segmentStart+half+index]=id});
