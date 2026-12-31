@@ -9205,41 +9205,33 @@ function commitBalances(){
 }
 
 function printCurrentPage(){
- const oldTitle=document.title;
  const e=currentEvent();
- const sectionNames={
-  matches:"Partite",standings:"Classifica",elimination:"Eliminatoria",
-  auction1:"Asta 1 e semifinali",auction2:"Asta 2",auction3:"Asta 3",auction4:"Asta 4",
-  tokens:"Situazione gettoni",players:"Partecipanti",payments:"Pagamenti",
-  simplefinals:"Fasi finali",pairstandings:"Classifiche gironi",pairs:"Coppie",fixedfinals:"Fasi finali"
- };
- if(state.view==="event"&&e){
-  document.title=(e.name+" - "+(sectionNames[state.tab]||"Riepilogo")).replace(/[\\/:*?"<>|]/g,"-");
- }else{
-  document.title=("Padel Arena Manager - "+state.view).replace(/[\\/:*?"<>|]/g,"-");
- }
- const printClass="print-tab-"+(state.tab||state.view||"page");
- document.body.classList.add(printClass,"pam-pdf-pro-v8213");
- let cleaned=false;
- const cleanup=function(){
-  if(cleaned)return;
-  cleaned=true;
-  document.title=oldTitle;
-  document.body.classList.remove(printClass,"pam-pdf-pro-v8213");
-  window.removeEventListener("afterprint",cleanup);
- };
- window.addEventListener("afterprint",cleanup);
+ const sectionNames={matches:"Partite",standings:"Classifica",elimination:"Eliminatoria",auction1:"Asta 1 e semifinali",auction2:"Asta 2",auction3:"Asta 3",auction4:"Asta 4",tokens:"Situazione gettoni",players:"Partecipanti",payments:"Pagamenti",simplefinals:"Fasi finali",pairstandings:"Classifiche gironi",pairs:"Coppie",fixedfinals:"Fasi finali"};
+ const title=(state.view==="event"&&e?(e.name+" - "+(sectionNames[state.tab]||"Riepilogo")):"Padel Arena Manager - "+state.view).replace(/[\\/:*?"<>|]/g,"-");
+ // Aprire la finestra vuota direttamente nel gesto dell'utente evita il blocco popup di Safari.
+ let win=null;
+ try{win=window.open("","_blank");}catch(err){console.error("Apertura stampa:",err)}
+ if(!win){pamToast("Safari ha bloccato la finestra PDF. Consenti i popup per questo sito e riprova.","error");return}
  try{
-  // Su Safari iOS window.print() deve essere invocato direttamente
-  // durante il gesto dell'utente: requestAnimationFrame può perdere
-  // l'attivazione e far sì che il comando non apra alcuna finestra.
-  window.focus();
-  window.print();
- }catch(printError){
-  console.error("Esportazione PDF V8:",printError);
-  cleanup();
+  const head=document.head.cloneNode(true);
+  head.querySelectorAll("script").forEach(function(n){n.remove()});
+  const body=document.body.cloneNode(true);
+  body.classList.add("pam-pdf-pro-v8213","print-tab-"+(state.tab||state.view||"page"));
+  body.querySelectorAll("script").forEach(function(n){n.remove()});
+  body.querySelectorAll("button").forEach(function(n){n.classList.add("print-hide")});
+  const style=win.document.createElement("style");
+  style.textContent="@page{size:auto;margin:10mm}html,body{background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0!important}.print-hide,button{display:none!important}";
+  head.appendChild(style);
+  win.document.open();
+  win.document.write("<!doctype html><html>"+head.outerHTML+body.outerHTML+"</html>");
+  win.document.close();
+  win.document.title=title;
+  win.onload=function(){setTimeout(function(){try{win.focus();win.print()}catch(err){console.error("Stampa PDF:",err)}},350)};
+ }catch(err){
+  try{win.close()}catch(ignore){}
+  pamToast("Preparazione PDF non riuscita: "+(err.message||err),"error");
+  console.error("Preparazione PDF:",err);
  }
- setTimeout(cleanup,15000);
 }
 function deleteEvent(id){
  const e=state.events.find(function(x){return x.id===id});
