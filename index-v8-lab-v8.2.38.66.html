@@ -8564,6 +8564,32 @@ function pamNationalFinalRuleDescription(e){
  if(category==="misto")return '<b>Misto GOLD:</b> le due migliori prime vanno direttamente in semifinale; la peggiore prima e le tre seconde disputano i quarti con ordine meritocratico. <b>Misto SILVER:</b> le due peggiori terze si incontrano e la vincitrice affronta in finale la migliore terza.';
  return '<b>Maschile:</b> prime e seconde di ogni girone nel GOLD; terze ed eventuali quarte nel SILVER. Restano invariati passaggi diretti e criterio anti-incrocio tra coppie dello stesso girone.';
 }
+function pamPreviewFixedFinals(e){
+ if(!e||e.nationalParentId)throw new Error("Anteprima disponibile per i tornei a coppie configurabili.");
+ const source=document.getElementById("pamFinalRankingSource").value;
+ const countValue=document.getElementById("pamFinalQualifiedCount").value;
+ const mode=document.getElementById("pamFinalMode").value;
+ const avoidSameGroup=document.getElementById("pamFinalAvoidSameGroup").value!=="no";
+ const ranking=pamFixedRanking(e,source);
+ const count=countValue==="all"?ranking.length:Number(countValue);
+ if(!Number.isInteger(count)||count<2||count>ranking.length)throw new Error("Numero di qualificate non valido.");
+ const selected=ranking.slice(0,count);
+ const tiers=pamTierSplit(selected,mode);
+ const blocks=tiers.map(function(tier){
+  if(avoidSameGroup)tier.entrants=pamNationalArrangeEntrants(e,tier.entrants);
+  const bracket=pamBuildTierBracket(tier,{});
+  const first=bracket.rounds[0];
+  const matches=(first&&first.matches||[]).map(function(match,index){
+   const a=match.pair1?pairName(e,match.pair1):"In attesa";
+   const b=match.pair2?pairName(e,match.pair2):"In attesa";
+   return '<div class="pam-preview-match"><b>'+esc(first.name)+' '+(index+1)+'</b><span>'+esc(a)+' <strong>vs</strong> '+esc(b)+'</span></div>';
+  }).join("");
+  const byes=bracket.rounds.length>1&&bracket.rounds[0].name==="PRELIMINARI"?tier.entrants.slice(0,bracket.target-(tier.entrants.length-bracket.target)).map(function(id){return pairName(e,id)}):[];
+  return '<section class="pam-preview-tier"><h3>'+esc(tier.name)+'</h3>'+matches+(byes.length?'<div class="muted">Accesso diretto al turno successivo: '+byes.map(esc).join(", ")+'</div>':"")+'</section>';
+ }).join("");
+ const box=document.getElementById("pamFinalPreview");
+ if(box)box.innerHTML='<div class="notice"><b>ANTEPRIMA — non è stato salvato nulla</b><div class="muted">'+count+' qualificate · '+(source==="general"?"classifica generale":"classifica per gironi")+' · '+(avoidSameGroup?"evita rivincite dello stesso girone quando possibile":"incroci dello stesso girone consentiti")+'</div></div>'+blocks;
+}
 function pamFixedFinalsConfigView(e){
  if(e.nationalParentId){
   return '<div class="card pam-finals-config"><h2>FASI FINALI NAZIONALI</h2><div class="notice">'+pamNationalFinalRuleDescription(e)+'</div><button class="primary" data-generate-fixed-finals>GENERA FASI FINALI</button>'+(e.fixedFinalsAdvanced?'<button class="secondary" data-reset-fixed-finals>AZZERA FASI FINALI</button>':'')+'</div>';
@@ -8594,8 +8620,9 @@ function pamFixedFinalsConfigView(e){
     '<option value="gold_silver_bronze" '+(cfg.mode==="gold_silver_bronze"?"selected":"")+'>GOLD, SILVER E BRONZE</option>'+
    '</select></div>'+
   '</div>'+
-  '<div class="pam-final-actions"><button class="primary" data-generate-fixed-finals>GENERA FASI FINALI</button>'+
+  '<div class="pam-final-actions"><button class="secondary" data-preview-fixed-finals>ANTEPRIMA ABBINAMENTI</button><button class="primary" data-generate-fixed-finals>GENERA FASI FINALI</button>'+
   (e.fixedFinalsAdvanced?'<button class="secondary" data-reset-fixed-finals>AZZERA FASI FINALI</button>':'')+'</div>'+
+  '<div id="pamFinalPreview" class="pam-final-preview"></div>'+
  '</div>';
 }
 function fixedFinalsView(e){
@@ -9437,6 +9464,10 @@ document.addEventListener("click",function(ev){
  const renameTournamentPlayer=ev.target.closest("[data-rename-tournament-player]");if(renameTournamentPlayer){const e=currentEvent();if(!e||!pamCanManageEvent(e)){pamToast("Evento non autorizzato.","error");return}pamRenameTournamentPlayer(renameTournamentPlayer.getAttribute("data-rename-tournament-player"));return}
  const saveTournamentParticipants=ev.target.closest("[data-save-tournament-participants]");if(saveTournamentParticipants){pamSaveTournamentParticipants(saveTournamentParticipants.getAttribute("data-save-tournament-participants"));return}
  const regenerateTournament=ev.target.closest("[data-regenerate-tournament]");if(regenerateTournament){if(!pamIsAdmin()){pamToast("Solo l’amministratore può rigenerare le partite.","error");return}pamRegenerateTournament(regenerateTournament.getAttribute("data-regenerate-tournament"));return}
+ const previewFixedFinals=ev.target.closest("[data-preview-fixed-finals]");if(previewFixedFinals){
+  try{pamPreviewFixedFinals(currentEvent())}catch(err){pamToast(err.message,"error")}
+  return
+ }
  const generateFixedFinals=ev.target.closest("[data-generate-fixed-finals]");if(generateFixedFinals){
   try{pamGenerateFixedFinals(currentEvent())}catch(err){pamToast(err.message,"error")}
   return
