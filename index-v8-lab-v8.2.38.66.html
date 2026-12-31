@@ -3022,18 +3022,27 @@ let pamCloudLastOkAt=0;
 
 async function pamFetchAllRows(table,columns,orderColumn,ascending){
  const pageSize=1000;
- let from=0,all=[];
- while(true){
-  let q=sb.from(table).select(columns).range(from,from+pageSize-1);
+ // Recupera il conteggio insieme alla prima pagina, poi scarica le pagine
+ // rimanenti in parallelo: su mobile evita una lunga catena di richieste.
+ let firstQuery=sb.from(table).select(columns,{count:"exact"}).range(0,pageSize-1);
+ if(orderColumn)firstQuery=firstQuery.order(orderColumn,{ascending:ascending!==false});
+ const first=await firstQuery;
+ if(first.error)throw first.error;
+ const all=(first.data||[]).slice();
+ const total=Number(first.count);
+ if(!Number.isFinite(total))throw new Error("Conteggio archivio non disponibile.");
+ if(total>100000)throw new Error("Limite di sicurezza archivio superato.");
+ const offsets=[];
+ for(let from=pageSize;from<total;from+=pageSize)offsets.push(from);
+ const pages=await Promise.all(offsets.map(async function(from){
+  let q=sb.from(table).select(columns).range(from,Math.min(from+pageSize-1,total-1));
   if(orderColumn)q=q.order(orderColumn,{ascending:ascending!==false});
   const res=await q;
   if(res.error)throw res.error;
-  const rows=res.data||[];
-  all=all.concat(rows);
-  if(rows.length<pageSize)break;
-  from+=pageSize;
-  if(from>=100000)throw new Error("Limite di sicurezza archivio superato.");
- }
+  return res.data||[];
+ }));
+ pages.forEach(function(rows){all.push.apply(all,rows)});
+ if(all.length!==total)throw new Error("Archivio incompleto: ricevuti "+all.length+" record su "+total+".");
  return all;
 }
 
