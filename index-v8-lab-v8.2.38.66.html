@@ -8453,7 +8453,7 @@ function pamGenerateFixedFinals(e){
    return result&&result.a!==null&&result.a!==undefined&&result.b!==null&&result.b!==undefined;
   });
  });
- const configChanged=!!oldConfig&&(String(oldConfig.source)!==String(source)||String(oldConfig.count)!==String(countValue)||String(oldConfig.mode)!==String(mode));
+ const configChanged=!!oldConfig&&(String(oldConfig.source)!==String(source)||String(oldConfig.count)!==String(countValue)||String(oldConfig.mode)!==String(mode)||String(oldConfig.avoidSameGroup!==false)!==String(avoidSameGroup));
  if(hasPlayedFinal&&configChanged)throw new Error("Questo tabellone contiene risultati già registrati. Per proteggerli non posso cambiarne formula o numero di qualificate. Completa o azzera esplicitamente le fasi finali prima di cambiarle.");
  const old=(e.fixedFinalsAdvanced&&e.fixedFinalsAdvanced.brackets)||{};
  const oldFormulaVersion=Number(e.fixedFinalsAdvanced&&e.fixedFinalsAdvanced.config&&e.fixedFinalsAdvanced.config.nationalFormulaVersion||0);
