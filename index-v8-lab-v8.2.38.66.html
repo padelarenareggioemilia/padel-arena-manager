@@ -9230,17 +9230,11 @@ function printCurrentPage(){
  };
  window.addEventListener("afterprint",cleanup);
  try{
-  // Stampa nello stesso documento: non aprire finestre/pagine esterne.
-  // Evita che Safari/iOS riapra la versione installata o un'altra versione dell'app.
+  // Su Safari iOS window.print() deve essere invocato direttamente
+  // durante il gesto dell'utente: requestAnimationFrame può perdere
+  // l'attivazione e far sì che il comando non apra alcuna finestra.
   window.focus();
-  requestAnimationFrame(function(){
-   requestAnimationFrame(function(){
-    try{window.print()}catch(printError){
-     console.error("Esportazione PDF V8:",printError);
-     cleanup();
-    }
-   });
-  });
+  window.print();
  }catch(printError){
   console.error("Esportazione PDF V8:",printError);
   cleanup();
