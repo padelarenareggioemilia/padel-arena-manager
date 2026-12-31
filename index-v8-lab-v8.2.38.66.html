@@ -7774,8 +7774,9 @@ function pamFixedPairDayMapV823862(e){
  return out;
 }
 function matchesView(e){
+ const pamScreenToolsV8='<div class="pam-event-toolbar print-hide" style="display:grid!important;grid-template-columns:1fr 1.8fr;gap:8px;margin:0 0 14px;padding:8px;position:sticky;top:6px;z-index:99999;background:#071321;border:2px solid #b7ff3c;border-radius:14px"><button type="button" data-global-back style="display:block!important;min-height:48px;background:#17304e;color:#fff;border:1px solid #8aa6c8;border-radius:10px;font-weight:900">← INDIETRO</button><button type="button" data-action="print-pdf" style="display:block!important;min-height:48px;background:#b7ff3c;color:#071321;border:1px solid #b7ff3c;border-radius:10px;font-weight:900">📄 STAMPA / PDF / CONDIVIDI</button></div>';
  if(!e.matches||!e.matches.length){
-  return '<div class="notice"><b>Nessuna partita presente.</b><br>Apri <b>Partecipanti / Rigenera</b>, seleziona i giocatori e genera le partite.</div>';
+  return pamScreenToolsV8+'<div class="notice"><b>Nessuna partita presente.</b><br>Apri <b>Partecipanti / Rigenera</b>, seleziona i giocatori e genera le partite.</div>';
  }
  const fixed=e.competitionType==="fixed_pairs";
  const dayMap=fixed?pamFixedPairDayMapV823862(e):{};
@@ -7802,7 +7803,7 @@ function matchesView(e){
  const quality=pamRodeoQuality(e);
  const qualityHtml=quality?'<div class="notice '+(quality.repeatedTeams===0?"success":"error")+'"><b>Controllo abbinamenti Rodeo:</b> coppie di compagni ripetute: '+quality.repeatedTeams+' · ripetizioni individuali contro gli stessi avversari: '+quality.repeatedOpponents+'.<br><b>Priorità assoluta:</b> nessuna coppia di compagni ripetuta; gli avversari vengono variati al massimo consentito dal numero di giocatori e partite.</div>':"";
  const tabs=fixed?'<div class="tabs" style="margin:0 0 12px">'+Array.from({length:dayCount},function(_,i){const d=i+1;return '<button type="button" class="'+(d===selectedDay?"on":"")+'" data-fixed-pair-day="'+d+'">Giornata '+d+'</button>'}).join("")+'</div>':"";
- return qualityHtml+'<div class="notice">Ogni risultato viene salvato online e resta disponibile su tutti i dispositivi autorizzati.</div>'+tabs+(html||'<div class="notice">Nessuna partita in questa giornata.</div>');
+ return pamScreenToolsV8+qualityHtml+'<div class="notice">Ogni risultato viene salvato online e resta disponibile su tutti i dispositivi autorizzati.</div>'+tabs+(html||'<div class="notice">Nessuna partita in questa giornata.</div>');
 }
 
 async function saveResult(button){
@@ -7873,6 +7874,7 @@ function tokensView(e){
 
 
 function paymentsView(e){
+ const pamScreenToolsV8='<div class="pam-event-toolbar print-hide" style="display:grid!important;grid-template-columns:1fr 1.8fr;gap:8px;margin:0 0 14px;padding:8px;position:sticky;top:6px;z-index:99999;background:#071321;border:2px solid #b7ff3c;border-radius:14px"><button type="button" data-global-back style="display:block!important;min-height:48px;background:#17304e;color:#fff;border:1px solid #8aa6c8;border-radius:10px;font-weight:900">← INDIETRO</button><button type="button" data-action="print-pdf" style="display:block!important;min-height:48px;background:#b7ff3c;color:#071321;border:1px solid #b7ff3c;border-radius:10px;font-weight:900">📄 STAMPA / PDF / CONDIVIDI</button></div>';
  if(!e.payments)e.payments=defaultPayments(e.playerIds,e.entryFee||0);
  const rows=e.playerIds.slice().sort(function(a,b){return playerName(playerById(a)).localeCompare(playerName(playerById(b)),"it")}).map(function(id,i){
   const p=playerById(id),x=e.payments[id]||(e.payments[id]={fee:Number(e.entryFee)||0,paid:false,method:"",notes:""});
@@ -7880,7 +7882,7 @@ function paymentsView(e){
  }).join("");
  const expected=Object.values(e.payments).reduce(function(s,x){return s+(Number(x.fee)||0)},0);
  const collected=Object.values(e.payments).reduce(function(s,x){return s+(x.paid?(Number(x.fee)||0):0)},0);
- return '<div class="notice"><b>Foglio reception:</b> stampa questa pagina in PDF. La reception può segnare pagamento, modalità e note.</div>'+
+ return pamScreenToolsV8+'<div class="notice"><b>Foglio reception:</b> stampa questa pagina in PDF. La reception può segnare pagamento, modalità e note.</div>'+
  '<div class="card"><div class="row"><div><b>Totale previsto:</b> '+expected.toLocaleString("it-IT",{style:"currency",currency:"EUR"})+'</div><div><b>Totale segnato come pagato:</b> '+collected.toLocaleString("it-IT",{style:"currency",currency:"EUR"})+'</div></div></div>'+
  '<div class="card table-wrap"><table class="table"><thead><tr><th>N.</th><th>Giocatore</th><th>Quota €</th><th>Pagato</th><th>Modalità</th><th>Note</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
