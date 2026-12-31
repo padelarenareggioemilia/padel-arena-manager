@@ -8234,11 +8234,20 @@ function pamBuildTierBracket(tier,oldResults){
  const bracket={
   name:tier.name,
   entrants:entrants,
-  results:oldResults||{},
+  results:{},
   rounds:[],
   matchIndex:{},
   target:target
  };
+ const oldBracket=oldResults&&oldResults.matchIndex?oldResults:null;
+ const legacyResults=!oldBracket&&oldResults&&typeof oldResults==="object"?oldResults:{};
+ function preserveResult(match){
+  const previous=oldBracket&&oldBracket.matchIndex&&oldBracket.matchIndex[match.id];
+  const result=oldBracket&&oldBracket.results&&oldBracket.results[match.id]||legacyResults[match.id];
+  if(result&&(!oldBracket||(previous&&String(previous.pair1||"")===String(match.pair1||"")&&String(previous.pair2||"")===String(match.pair2||"")))){
+   bracket.results[match.id]=Object.assign({},result);
+  }
+ }
  let mainEntrants=byes.slice();
 
  if(prelimCount>0){
@@ -8248,7 +8257,7 @@ function pamBuildTierBracket(tier,oldResults){
    const pair2=prelimPlayers[prelimPlayers.length-1-i];
    const id=tier.key+"_pre_"+(i+1);
    const m={id:id,label:"PRELIMINARE "+(i+1),pair1:pair1,pair2:pair2,round:"PRELIMINARI"};
-   prelimMatches.push(m);bracket.matchIndex[id]=m;
+   prelimMatches.push(m);bracket.matchIndex[id]=m;preserveResult(m);
   }
   bracket.rounds.push({name:"PRELIMINARI",matches:prelimMatches});
   const prelimWinners=prelimMatches.map(function(m){return pamFixedWinner(bracket,m.id)});
@@ -8272,6 +8281,7 @@ function pamBuildTierBracket(tier,oldResults){
     const id=tier.key+"_r"+roundNo+"_"+(i+1);
     const m={id:id,label:roundName+" "+(i+1),pair1:pair[0]||null,pair2:pair[1]||null,round:roundName};
     bracket.matchIndex[id]=m;
+    preserveResult(m);
     return m;
    });
    bracket.rounds.push({name:roundName,matches:matches});
@@ -8370,14 +8380,14 @@ function pamBuildNationalFinalBrackets(e,old){
   if(ranked.length!==4)throw new Error("Per le finali femminili servono esattamente 4 coppie classificate.");
   const gold=pamBuildTierBracket(
    {key:"female_gold",name:"GOLD",entrants:ranked},
-   old.gold&&old.gold.results?old.gold.results:{}
+   old.gold||{}
   );
   const semifinals=(gold.rounds.find(function(round){return round.name==="SEMIFINALI"})||{matches:[]}).matches;
   const silverEntrants=semifinals.map(function(match){return pamFixedLoser(gold,match.id)});
   const keepSilver=old.silver&&pamSameFinalEntrants(old.silver.entrants,silverEntrants);
   const silver=pamBuildTierBracket(
    {key:"female_silver",name:"SILVER",entrants:silverEntrants},
-   keepSilver&&old.silver.results?old.silver.results:{}
+   keepSilver?old.silver||{}:{}
   );
   return{gold:gold,silver:silver};
  }
@@ -8393,7 +8403,7 @@ function pamBuildNationalFinalBrackets(e,old){
  });
  const brackets={};
  tiers.forEach(function(tier){
-  brackets[tier.key]=pamBuildTierBracket(tier,old[tier.key]&&old[tier.key].results?old[tier.key].results:{});
+  brackets[tier.key]=pamBuildTierBracket(tier,old[tier.key]||{});
  });
  if(category==="misto"){
   const goldFirst=brackets.gold&&brackets.gold.rounds&&brackets.gold.rounds[0];
@@ -8450,7 +8460,7 @@ function pamGenerateFixedFinals(e){
   const tiers=pamTierSplit(selected,mode);
   tiers.forEach(function(tier){tier.entrants=pamNationalArrangeEntrants(e,tier.entrants)});
   tiers.forEach(function(tier){
-   const oldResults=old[tier.key]&&old[tier.key].results?old[tier.key].results:{};
+   const oldResults=old[tier.key]||{};
    e.fixedFinalsAdvanced.brackets[tier.key]=pamBuildTierBracket(tier,oldResults);
   });
  }
@@ -8477,7 +8487,7 @@ function pamRefreshFixedFinals(e){
   tiers.forEach(function(tier){
    e.fixedFinalsAdvanced.brackets[tier.key]=pamBuildTierBracket(
     tier,
-    old[tier.key]&&old[tier.key].results?old[tier.key].results:{}
+    old[tier.key]||{}
    );
   });
  }
