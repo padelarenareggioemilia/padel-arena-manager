@@ -1969,7 +1969,7 @@ async function pamStartSession(session){
   pamApplyRole();
   pamToast("Accesso effettuato. Aggiornamento dati online in corso…","success");
 
-  pamCloudLoad(true,true).then(async function(){
+  pamCloudLoad(true,"manual").then(async function(){
    /* V8.2 LAB: import Eden automatico disattivato per proteggere le anagrafiche. */
 pamSubscribeRealtime();
    if(!pamOpenSharedTournamentFromUrl())pamOpenAssignedCollaboratorEventV823833();
@@ -2127,11 +2127,28 @@ document.addEventListener('click',function(ev){
 });
 
 async function pamBootAuth(){
- const {data}=await sb.auth.getSession();
- if(data.session)await pamStartSession(data.session);
- else pamRenderPublicHome();
+ const wantsLogin=new URLSearchParams(location.search).get("login")==="1";
+ try{
+  const {data,error}=await sb.auth.getSession();
+  if(error)throw error;
+  if(data&&data.session){
+   await pamStartSession(data.session);
+  }else if(wantsLogin){
+   // Mantiene la schermata di accesso richiesta: non rimpiazzarla con la home pubblica.
+   pamRenderLogin();
+  }else{
+   pamRenderPublicHome();
+  }
+ }catch(err){
+  console.error("Avvio Supabase V8:",err);
+  if(wantsLogin)pamRenderLogin("Connessione all'archivio non disponibile. Riprova tra poco.");
+  else pamRenderPublicHome();
+ }
  sb.auth.onAuthStateChange(function(event,session){
-  if(event==="SIGNED_OUT"&&!session)pamRenderPublicHome();
+  if(event==="SIGNED_OUT"&&!session){
+   if(wantsLogin)pamRenderLogin();
+   else pamRenderPublicHome();
+  }
  });
 }
 
