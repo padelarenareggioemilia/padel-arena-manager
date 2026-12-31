@@ -8464,6 +8464,7 @@ function pamGenerateFixedFinals(e){
  const countValue=nationalRule?"national_rule":document.getElementById("pamFinalQualifiedCount").value;
  const mode=nationalRule?"gold_silver":document.getElementById("pamFinalMode").value;
  const avoidSameGroup=nationalRule?true:document.getElementById("pamFinalAvoidSameGroup").value!=="no";
+ const reseedAfterPrelim=nationalRule?false:!!document.getElementById("pamFinalReseedPrelim")?.checked;
  if(nationalRule&&(e.matches||[]).some(function(match){return match.score1===null||match.score2===null}))throw new Error("Completa tutti i risultati dei gironi prima di generare Gold e Silver.");
  const ranking=pamFixedRanking(e,source);
  let count=countValue==="all"||countValue==="national_rule"?ranking.length:Number(countValue);
@@ -8478,19 +8479,20 @@ function pamGenerateFixedFinals(e){
    return result&&result.a!==null&&result.a!==undefined&&result.b!==null&&result.b!==undefined;
   });
  });
- const configChanged=!!oldConfig&&(String(oldConfig.source)!==String(source)||String(oldConfig.count)!==String(countValue)||String(oldConfig.mode)!==String(mode)||String(oldConfig.avoidSameGroup!==false)!==String(avoidSameGroup));
+ const configChanged=!!oldConfig&&(String(oldConfig.source)!==String(source)||String(oldConfig.count)!==String(countValue)||String(oldConfig.mode)!==String(mode)||String(oldConfig.avoidSameGroup!==false)!==String(avoidSameGroup)||String(!!oldConfig.reseedAfterPrelim)!==String(reseedAfterPrelim));
  if(hasPlayedFinal&&configChanged)throw new Error("Questo tabellone contiene risultati già registrati. Per proteggerli non posso cambiarne formula o numero di qualificate. Completa o azzera esplicitamente le fasi finali prima di cambiarle.");
  const old=(e.fixedFinalsAdvanced&&e.fixedFinalsAdvanced.brackets)||{};
  const oldFormulaVersion=Number(e.fixedFinalsAdvanced&&e.fixedFinalsAdvanced.config&&e.fixedFinalsAdvanced.config.nationalFormulaVersion||0);
  e.finalsOption=mode;
  e.fixedFinalsAdvanced={
-  config:{source:source,count:countValue,mode:mode,avoidSameGroup:avoidSameGroup,nationalRule:nationalRule,nationalFormulaVersion:nationalRule?2:0},
+  config:{source:source,count:countValue,mode:mode,avoidSameGroup:avoidSameGroup,reseedAfterPrelim:reseedAfterPrelim,nationalRule:nationalRule,nationalFormulaVersion:nationalRule?2:0},
   ranking:selected.map(function(r){return r.id}),
   brackets:{}
  };
  if(nationalRule)e.fixedFinalsAdvanced.brackets=pamBuildNationalFinalBrackets(e,pamCompatibleNationalFinalResults(e,old,oldFormulaVersion));
  else{
   const tiers=pamTierSplit(selected,mode);
+  tiers.forEach(function(tier){tier.reseedAfterPrelim=reseedAfterPrelim;tier.seedOrder=tier.entrants.slice()});
   if(avoidSameGroup)tiers.forEach(function(tier){tier.entrants=pamNationalArrangeEntrants(e,tier.entrants)});
   tiers.forEach(function(tier){
    const oldResults=old[tier.key]||{};
@@ -8515,6 +8517,7 @@ function pamRefreshFixedFinals(e){
   e.fixedFinalsAdvanced.brackets=pamBuildNationalFinalBrackets(e,pamCompatibleNationalFinalResults(e,old,oldFormulaVersion));
  }else{
   const tiers=pamTierSplit(selected,cfg.mode);
+  tiers.forEach(function(tier){tier.reseedAfterPrelim=!!cfg.reseedAfterPrelim;tier.seedOrder=tier.entrants.slice()});
   if(cfg.avoidSameGroup!==false)tiers.forEach(function(tier){tier.entrants=pamNationalArrangeEntrants(e,tier.entrants)});
   e.fixedFinalsAdvanced.brackets={};
   tiers.forEach(function(tier){
@@ -8570,12 +8573,15 @@ function pamPreviewFixedFinals(e){
  const countValue=document.getElementById("pamFinalQualifiedCount").value;
  const mode=document.getElementById("pamFinalMode").value;
  const avoidSameGroup=document.getElementById("pamFinalAvoidSameGroup").value!=="no";
+ const reseedAfterPrelim=!!document.getElementById("pamFinalReseedPrelim")?.checked;
  const ranking=pamFixedRanking(e,source);
  const count=countValue==="all"?ranking.length:Number(countValue);
  if(!Number.isInteger(count)||count<2||count>ranking.length)throw new Error("Numero di qualificate non valido.");
  const selected=ranking.slice(0,count);
  const tiers=pamTierSplit(selected,mode);
  const blocks=tiers.map(function(tier){
+  tier.reseedAfterPrelim=reseedAfterPrelim;
+  tier.seedOrder=tier.entrants.slice();
   if(avoidSameGroup)tier.entrants=pamNationalArrangeEntrants(e,tier.entrants);
   const bracket=pamBuildTierBracket(tier,{});
   const first=bracket.rounds[0];
@@ -8620,6 +8626,7 @@ function pamFixedFinalsConfigView(e){
     '<option value="gold_silver_bronze" '+(cfg.mode==="gold_silver_bronze"?"selected":"")+'>GOLD, SILVER E BRONZE</option>'+
    '</select></div>'+
   '</div>'+
+  '<div class="field"><label><input type="checkbox" id="pamFinalReseedPrelim" '+(cfg.reseedAfterPrelim?'checked':'')+'> RISEMINA LE VINCITRICI DELLE PRELIMINARI</label><div class="muted">Le vincitrici vengono riordinate secondo la classifica iniziale prima del turno successivo, invece di mantenere l’ordine degli incontri preliminari.</div></div>'+
   '<div class="pam-final-actions"><button class="secondary" data-preview-fixed-finals>ANTEPRIMA ABBINAMENTI</button><button class="primary" data-generate-fixed-finals>GENERA FASI FINALI</button>'+
   (e.fixedFinalsAdvanced?'<button class="secondary" data-reset-fixed-finals>AZZERA FASI FINALI</button>':'')+'</div>'+
   '<div id="pamFinalPreview" class="pam-final-preview"></div>'+
