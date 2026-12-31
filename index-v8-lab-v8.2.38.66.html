@@ -7502,6 +7502,13 @@ function pamSaveManualMatchEdit(button){
    const firstPair=pairById(e,pair1),secondPair=pairById(e,pair2);
    const firstPlayers=(firstPair&&firstPair.players||[]).map(String),secondPlayers=(secondPair&&secondPair.players||[]).map(String);
    if(firstPlayers.some(function(playerId){return secondPlayers.includes(playerId)}))throw new Error('lo stesso giocatore non può essere presente in entrambe le coppie');
+   const opponentKey=[String(pair1),String(pair2)].sort().join('|');
+   const repeatedOpponent=(e.matches||[]).some(function(other){
+    if(String(other.id)===String(m.id))return false;
+    if(!other.pair1||!other.pair2)return false;
+    return [String(other.pair1),String(other.pair2)].sort().join('|')===opponentKey;
+   });
+   if(repeatedOpponent)throw new Error('Questo incrocio è già presente in un’altra partita del torneo: scegli un avversario diverso.');
    teamsChanged=String(m.pair1)!==pair1||String(m.pair2)!==pair2;m.pair1=pair1;m.pair2=pair2;
   }else{
    const values=['a1','a2','b1','b2'].map(function(key){return card.querySelector('[data-manual-player="'+key+'"]').value});
