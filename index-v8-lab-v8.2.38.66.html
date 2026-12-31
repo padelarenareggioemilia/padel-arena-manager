@@ -7237,7 +7237,7 @@ function eventView(){
   state.tab==="players"?eventPlayersView(e):
   matchesView(e);
  return '<div class="pam-event-toolbar print-hide"><button type="button" data-global-back>← INDIETRO</button><button type="button" data-action="print-pdf">📄 STAMPA · SALVA PDF · CONDIVIDI</button></div>'+
- return header(e.name,e.date+" · "+e.club+" · "+competitionTypeLabel(e.competitionType))+
+ header(e.name,e.date+" · "+e.club+" · "+competitionTypeLabel(e.competitionType))+
  (e.logoUrl?'<img class="event-logo-preview print-hide" src="'+esc(e.logoUrl)+'" alt="'+esc(e.name)+'">':'')+
  '<button class="primary print-hide" data-share-registration="'+e.id+'">📲 CONDIVIDI ISCRIZIONI</button>'+ '<details class="pam-actions-menu print-hide"><summary>Organizzatore e contatti pubblici</summary><div class="pam-actions-content">'+
  '<div class="field"><label>Nome organizzatore</label><input id="pamEventOrgNameV822" value="'+esc(e.organizerName||"")+'"></div>'+
