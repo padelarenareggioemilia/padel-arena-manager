@@ -4074,7 +4074,8 @@ function header(title,sub){
   '</div>'+
   (c?'<div class="pam-host-mini"><span>Club / ente</span><img src="'+esc(e.logoUrl||c.logo)+'" alt=""><b>'+esc(c.name)+'</b></div>':'')+
   '<div class="print-hide pam-header-actions"><button class="secondary" data-action="print-pdf">PDF / Condividi</button><span class="badge">V8.2.38.66 · CIRCUITI LIVE</span></div>'+
- '</div>';
+ '</div>'+
+ '<div class="pam-event-toolbar print-hide"><button type="button" data-global-back>← INDIETRO</button><button type="button" data-action="print-pdf">📄 STAMPA · SALVA PDF · CONDIVIDI</button></div>';
 }
 function pamUniversalNav(){return '<div class="pam-universal-nav print-hide"><button type="button" data-global-back>← Indietro</button><button type="button" data-global-home>⌂ Home</button><button type="button" data-global-menu>☰ Menu</button></div>'}
 function pamOpenUniversalMenu(){
@@ -7236,8 +7237,7 @@ function eventView(){
   state.tab==="fixedfinals"?fixedFinalsView(e):
   state.tab==="players"?eventPlayersView(e):
   matchesView(e);
- return '<div class="pam-event-toolbar print-hide"><button type="button" data-global-back>← INDIETRO</button><button type="button" data-action="print-pdf">📄 STAMPA · SALVA PDF · CONDIVIDI</button></div>'+
- header(e.name,e.date+" · "+e.club+" · "+competitionTypeLabel(e.competitionType))+
+ return header(e.name,e.date+" · "+e.club+" · "+competitionTypeLabel(e.competitionType))+
  (e.logoUrl?'<img class="event-logo-preview print-hide" src="'+esc(e.logoUrl)+'" alt="'+esc(e.name)+'">':'')+
  '<button class="primary print-hide" data-share-registration="'+e.id+'">📲 CONDIVIDI ISCRIZIONI</button>'+ '<details class="pam-actions-menu print-hide"><summary>Organizzatore e contatti pubblici</summary><div class="pam-actions-content">'+
  '<div class="field"><label>Nome organizzatore</label><input id="pamEventOrgNameV822" value="'+esc(e.organizerName||"")+'"></div>'+
