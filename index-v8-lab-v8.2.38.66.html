@@ -4995,7 +4995,13 @@ function pamExportPdfV82(){
  const body=rows.map(function(p){
   return "<tr><td>"+esc(p.firstName||"")+"</td><td>"+esc(p.lastName||"")+"</td><td>"+esc(pamBirthValueV82(p))+"</td><td>"+esc(p.phone||"")+"</td><td>"+esc(p.email||"")+"</td><td>"+Number(p.tokenBalance||0)+"</td></tr>";
  }).join("");
- const html='<!doctype html><html><head><meta charset="utf-8"><title>Giocatori</title><style>body{font-family:Arial;padding:18px;color:#111}table{border-collapse:collapse;width:100%;font-size:10px}th,td{border:1px solid #aaa;padding:5px;text-align:left}th{background:#eee}@page{size:A4 landscape;margin:10mm}</style></head><body><h1>Padel Arena Manager · Giocatori</h1><p>Totale: '+rows.length+'</p><table><thead><tr><th>Nome</th><th>Cognome</th><th>Data nascita</th><th>Telefono</th><th>Email</th><th>Gettoni</th></tr></thead><tbody>'+body+'</tbody></table><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script><script id="pam-v8-flex-phase-builder">
+ const html='<!doctype html><html><head><meta charset="utf-8"><title>Giocatori</title><style>body{font-family:Arial;padding:18px;color:#111}table{border-collapse:collapse;width:100%;font-size:10px}th,td{border:1px solid #aaa;padding:5px;text-align:left}th{background:#eee}@page{size:A4 landscape;margin:10mm}</style></head><body><h1>Padel Arena Manager · Giocatori</h1><p>Totale: '+rows.length+'</p><table><thead><tr><th>Nome</th><th>Cognome</th><th>Data nascita</th><th>Telefono</th><th>Email</th><th>Gettoni</th></tr></thead><tbody>'+body+'</tbody></table><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>';
+  const w=window.open("","_blank");
+  if(w){w.document.write(html);w.document.close();return}
+  const blob=new Blob([html],{type:"text/html;charset=utf-8"});
+  location.href=URL.createObjectURL(blob);
+ }
+
 /* V8 FLEX PHASE BUILDER · configurazione progressiva gironi e teste di serie */
 (function(){
  const originalMatchesView=matchesView;
@@ -5071,13 +5077,6 @@ function pamExportPdfV82(){
   if(gen){ev.preventDefault();const overlay=document.getElementById("pamFlexGroupsV1"),msg=overlay&&overlay.querySelector("#pamFlexMessageV1");try{generateFlexGroups(overlay)}catch(err){if(msg){msg.className="notice error";msg.textContent=err.message}else pamToast(err.message,"error")}return}
  });
 })();
-<\/script>
-</body></html>';
- const w=window.open("","_blank");
- if(w){w.document.write(html);w.document.close();return}
- const blob=new Blob([html],{type:"text/html;charset=utf-8"});
- location.href=URL.createObjectURL(blob);
-}
 function pamEmailVisibleV82(){
  const emails=pamVisiblePlayersV82().map(function(p){return String(p.email||"").trim()}).filter(Boolean);
  if(!emails.length)return pamToast("Nessuna email disponibile nei risultati.","error");
