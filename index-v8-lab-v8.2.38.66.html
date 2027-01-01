@@ -5052,7 +5052,7 @@ function pamExportPdfV82(){
   if(gen){ev.preventDefault();const overlay=document.getElementById("pamFlexGroupsV1"),msg=overlay&&overlay.querySelector("#pamFlexMessageV1");try{generateFlexGroups(overlay)}catch(err){if(msg){msg.className="notice error";msg.textContent=err.message}else pamToast(err.message,"error")}return}
  });
 })();
-</script>
+<\/script>
 </body></html>';
  const w=window.open("","_blank");
  if(w){w.document.write(html);w.document.close();return}
