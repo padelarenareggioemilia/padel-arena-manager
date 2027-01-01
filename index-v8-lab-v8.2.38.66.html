@@ -1770,21 +1770,28 @@ console.info("Padel Arena Manager",PAM_BUILD_ID,"loaded from",location.pathname)
 </script>
 <script id="pam-v8-early-diagnostics">
 window.addEventListener("error",function(ev){
+ if(ev.target&&ev.target!==window){
+  console.warn("Risorsa non caricata:",ev.target.src||ev.target.href||ev.target.tagName||"risorsa");
+  return;
+ }
  var root=document.getElementById("root");
  if(!root)return;
- var msg=String(ev&&ev.message||"Errore JavaScript senza messaggio");
+ var err=ev&&ev.error;
+ var msg=String(ev&&ev.message||err&&err.message||"Errore JavaScript senza messaggio");
+ var stack=String(err&&err.stack||"");
  var file=String(ev&&ev.filename||"");
  var line=String(ev&&ev.lineno||"");
  var col=String(ev&&ev.colno||"");
- root.innerHTML='<section style="max-width:720px;margin:7vh auto;padding:24px;border:2px solid #ef4444;border-radius:20px;background:#351316;color:#fff;font-family:system-ui"><b style="color:#fca5a5">DIAGNOSTICA AVVIO V8</b><h2>Errore durante il caricamento</h2><pre style="white-space:pre-wrap;overflow-wrap:anywhere;background:#220d10;padding:14px;border-radius:10px"></pre><p>Build: 8.2.38.66</p><p>Invia uno screenshot a Francesco/ChatGPT.</p></section>';
- var pre=root.querySelector("pre");if(pre)pre.textContent=msg+"\nFile: "+file+"\nRiga: "+line+" · Colonna: "+col;
+ root.innerHTML='<section style="max-width:720px;margin:7vh auto;padding:24px;border:2px solid #ef4444;border-radius:20px;background:#351316;color:#fff;font-family:system-ui"><b style="color:#fca5a5">DIAGNOSTICA AVVIO V8</b><h2>Errore JavaScript durante il caricamento</h2><pre style="white-space:pre-wrap;overflow-wrap:anywhere;background:#220d10;padding:14px;border-radius:10px"></pre><p>Build: 8.2.38.66</p><p>Invia uno screenshot a Francesco/ChatGPT.</p></section>';
+ var pre=root.querySelector("pre");if(pre)pre.textContent=msg+"\nFile: "+file+"\nRiga: "+line+" · Colonna: "+col+(stack?"\n\n"+stack:"");
 },true);
 window.addEventListener("unhandledrejection",function(ev){
  var root=document.getElementById("root");
  if(!root)return;
- var msg=String(ev&&ev.reason&&ev.reason.message||ev&&ev.reason||"Promise non gestita");
- root.innerHTML='<section style="max-width:720px;margin:7vh auto;padding:24px;border:2px solid #ef4444;border-radius:20px;background:#351316;color:#fff;font-family:system-ui"><b>DIAGNOSTICA AVVIO V8</b><h2>Errore di avvio asincrono</h2><pre style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><p>Build: 8.2.38.66</p></section>';
- var pre=root.querySelector("pre");if(pre)pre.textContent=msg;
+ var reason=ev&&ev.reason, msg=String(reason&&reason.message||reason||"Promise non gestita");
+ var stack=String(reason&&reason.stack||"");
+ root.innerHTML='<section style="max-width:720px;margin:7vh auto;padding:24px;border:2px solid #ef4444;border-radius:20px;background:#351316;color:#fff;font-family:system-ui"><b>DIAGNOSTICA AVVIO V8</b><h2>Errore asincrono</h2><pre style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><p>Build: 8.2.38.66</p></section>';
+ var pre=root.querySelector("pre");if(pre)pre.textContent=msg+(stack?"\n\n"+stack:"");
 });
 </script>
 </head>
